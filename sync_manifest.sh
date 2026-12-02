@@ -4,7 +4,7 @@ set -e
 cd /home/aju/Android_Dev/kernel_msm-4.19
 
 echo "--- Cloning DTS Repositories ---"
-[ -d "arch/arm64/boot/dts/vendor-legacy/.git" ] || git clone --depth 1 -b dts/master https://github.com/Mi-Thorium/kernel_devicetree_msm-4.19 arch/arm64/boot/dts/vendor-legacy
+[ -d "arch/arm64/boot/dts/vendor-legacy/.git" ] || git clone --depth 1 -b dts/master https://github.com/ajimsjames/kernel_devicetree_msm-4.19 arch/arm64/boot/dts/vendor-legacy
 [ -d "arch/arm64/boot/dts/xiaomi-msm8937/.git" ] || git clone --depth 1 -b dts/mi8937/4.19/master https://github.com/Mi-Thorium/kernel_devicetree_xiaomi-msm8937 arch/arm64/boot/dts/xiaomi-msm8937
 [ -d "arch/arm64/boot/dts/xiaomi-sdm439/.git" ] || git clone --depth 1 -b dts/mi439/4.19/master https://github.com/Mi-Thorium/kernel_devicetree_xiaomi-sdm439 arch/arm64/boot/dts/xiaomi-sdm439
 
