@@ -27,4 +27,5 @@ cd /home/aju/Android_Dev/kernel_msm-4.19
 # Ensure CC=clang is passed to make so it detects clang instead of gcc 4.9
 make "${ARGS[@]}" cats22_defconfig
 make "${ARGS[@]}" olddefconfig
-make -j$(nproc) "${ARGS[@]}" Image.gz vendor-legacy/qcom/qm215.dtb
+make -j$(nproc) "${ARGS[@]}" Image.gz
+/usr/bin/dtc -@ -I dts -O dtb -o arch/arm64/boot/dts/vendor-legacy/qcom/qm215-cats22.dtb arch/arm64/boot/dts/vendor-legacy/qcom/qm215-cats22.dts
