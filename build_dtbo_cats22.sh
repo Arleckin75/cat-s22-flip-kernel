@@ -1,9 +1,9 @@
 #!/bin/bash
 set -e
 
-CLANG_DIR=/home/aju/Android/voltageos/prebuilts/clang/host/linux-x86/clang-r563880c
-GCC64_DIR=/home/aju/Android/voltageos/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9
-GCC32_DIR=/home/aju/Android/voltageos/prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9
+CLANG_DIR=/home/aju/Android_Dev/toolchains/clang-r547379
+GCC64_DIR=/home/aju/Android_Dev/toolchains/aarch64-linux-android-4.9
+GCC32_DIR=/home/aju/Android_Dev/toolchains/arm-linux-androideabi-4.9
 
 export PATH=$CLANG_DIR/bin:$GCC64_DIR/bin:$GCC32_DIR/bin:$PATH
 
@@ -19,12 +19,14 @@ ARGS=(
     OBJCOPY=llvm-objcopy
     OBJDUMP=llvm-objdump
     STRIP=llvm-strip
-    DTC_EXT=/home/aju/Android/voltageos/out/host/linux-x86/bin/dtc
+    DTC_EXT=/usr/bin/dtc
 )
 
-cd /home/aju/Android/kernel_4.19
+cd /home/aju/Android_Dev/kernel_msm-4.19
 
 # Compile the overlay DTBO
-make -j$(nproc) "${ARGS[@]}" vendor/qcom/qm215-cats22-overlay.dtbo
+/usr/bin/dtc -@ -I dts -O dtb -o arch/arm64/boot/dts/vendor-legacy/qcom/qm215-cats22-overlay.dtbo arch/arm64/boot/dts/vendor-legacy/qcom/qm215-cats22-overlay.dts
 
-echo "qm215-cats22-overlay.dtbo built successfully!"
+python3 /home/aju/Android_Dev/toolchains/libufdt/utils/src/mkdtboimg.py create arch/arm64/boot/dtbo.img arch/arm64/boot/dts/vendor-legacy/qcom/qm215-cats22-overlay.dtbo
+
+echo "qm215-cats22-overlay.dtbo and dtbo.img built successfully!"

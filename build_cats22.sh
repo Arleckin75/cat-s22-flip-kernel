@@ -1,9 +1,9 @@
 #!/bin/bash
 set -e
 
-CLANG_DIR=/home/aju/Android/voltageos/prebuilts/clang/host/linux-x86/clang-r563880c
-GCC64_DIR=/home/aju/Android/voltageos/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9
-GCC32_DIR=/home/aju/Android/voltageos/prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9
+CLANG_DIR=/home/aju/Android_Dev/toolchains/clang-r547379
+GCC64_DIR=/home/aju/Android_Dev/toolchains/aarch64-linux-android-4.9
+GCC32_DIR=/home/aju/Android_Dev/toolchains/arm-linux-androideabi-4.9
 
 export PATH=$CLANG_DIR/bin:$GCC64_DIR/bin:$GCC32_DIR/bin:$PATH
 
@@ -22,11 +22,9 @@ ARGS=(
     DTC_EXT=/usr/bin/dtc
 )
 
-cd /home/aju/Android/kernel_4.19
+cd /home/aju/Android_Dev/kernel_msm-4.19
 
 # Ensure CC=clang is passed to make so it detects clang instead of gcc 4.9
+make "${ARGS[@]}" cats22_defconfig
 make "${ARGS[@]}" olddefconfig
-make -j$(nproc) "${ARGS[@]}" Image.gz-dtb dtbs
-
-# Build qm215-cats22.dtb
-make "${ARGS[@]}" vendor/qcom/qm215-cats22.dtb
+make -j$(nproc) "${ARGS[@]}" Image.gz vendor-legacy/qcom/qm215.dtb

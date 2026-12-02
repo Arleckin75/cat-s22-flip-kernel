@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-cd /home/aju/Android/kernel_4.19
+cd /home/aju/Android_Dev/kernel_msm-4.19
 
 echo "--- Cloning DTS Repositories ---"
 [ -d "arch/arm64/boot/dts/vendor-legacy/.git" ] || git clone --depth 1 -b dts/master https://github.com/Mi-Thorium/kernel_devicetree_msm-4.19 arch/arm64/boot/dts/vendor-legacy
