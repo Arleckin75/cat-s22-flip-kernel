@@ -885,4 +885,15 @@ config INPUT_SC27XX_VIBRA
 	  To compile this driver as a module, choose M here. The module will
 	  be called sc27xx_vibra.
 
+config SENSORS_HALL
+	tristate "Hall effect lid sensor (hall-switch)"
+	depends on GPIOLIB && OF && SWITCH
+	help
+	  Driver for a GPIO hall effect sensor described by a "hall-switch"
+	  device tree node, as used for the lid of the CAT S22 Flip. It
+	  creates the input device "s22_lid" (EV_SW/SW_LID, 1 = lid closed,
+	  the Linux/AOSP convention) and the Android switch device
+	  "hall_switch" whose state is 1 with the lid open and 0 with the lid
+	  closed.
+
 endif
