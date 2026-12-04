@@ -2352,7 +2352,26 @@ static int mdss_fb_blank_unblank(struct msm_fb_data_type *mfd)
 	}
 
 	/* Reset the backlight only if the panel was off */
-	if (mdss_panel_is_power_off(cur_power_state)) {
+	if (mdss_panel_is_power_off(cur_power_state) &&
+	    mfd->panel.type == SPI_PANEL) {
+		struct mdss_panel_data *pdata =
+			dev_get_platdata(&mfd->pdev->dev);
+
+		/*
+		 * S22 cover (SPI, fb2): after a blank the generic restore
+		 * below brought back level 0 (traced), so the cover stayed
+		 * dark. Restore the level last written to lcd-backlight2,
+		 * the way that write sets it (mdss_fb_set_bl_brightness).
+		 */
+		mutex_lock(&mfd->bl_lock);
+		if (pdata && pdata->set_backlight) {
+			pdata->set_backlight(pdata, mfd->bl_level_usr);
+			mfd->bl_level = mfd->bl_level_usr;
+			mfd->bl_level_scaled = mfd->bl_level_usr;
+			mfd->unset_bl_level = U32_MAX;
+		}
+		mutex_unlock(&mfd->bl_lock);
+	} else if (mdss_panel_is_power_off(cur_power_state)) {
 		mutex_lock(&mfd->bl_lock);
 		if (!mfd->allow_bl_update) {
 			mfd->allow_bl_update = true;

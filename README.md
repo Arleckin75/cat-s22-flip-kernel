@@ -32,8 +32,9 @@ the DT, main panel DSI PHY regulator in LDO mode with the panel vdd from L17
 (2.8-3.3 V).
 
 Tested on the phone (recovery, 2026-12-04): boot, adb, eMMC, keypad, touch,
-lid sensor, main display and backlight, ramoops. Not working or not tested
-yet: the cover display (probes, picture not checked), camera flash (probe
+lid sensor, main display and backlight, cover display and backlight (test
+pattern on fb2 with the lid closed), ramoops. Not working or not tested yet:
+the cover with the Android cover app, camera flash (probe
 -22), wusb3801 (deferred), eMMC inline crypto (-19), memshare/sharedmem
 (hyp_assign -95), qpnp LEDs (-10), audio, Wi-Fi/BT, camera, charging, a full
 Android boot.
