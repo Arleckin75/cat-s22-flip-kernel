@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * CAT S22 Flip base device tree: QM215 (qm215.dts) plus the few labels the
+ * S22 overlay (qm215-cats22-overlay.dts) and its stock dtbo entry 27 expect
+ * from the base, as in the stock V30 QM215 base DTB:
+ *  - cont_splash_mem2, the cover (fb2) splash memory, right after a main
+ *    splash region shrunk to the stock 0x1300000;
+ *  - mdss_spi_active / mdss_spi_suspend, cover SPI panel pin states
+ *    (the overlay extends them with GPIO 124 and GPIO 12);
+ *  - hall_sensor_int_default, the lid sensor interrupt pin (GPIO 44).
+ */
+
+#include "qm215.dts"
+
+/ {
+	model = "Qualcomm Technologies, Inc. QM215 CAT S22 Flip";
+};
+
+&cont_splash_mem {
+	reg = <0x0 0x90000000 0x0 0x1300000>;
+};
+
+&{/reserved-memory} {
+	cont_splash_mem2: splash_region@91300000 {
+		reg = <0x0 0x91300000 0x0 0x100000>;
+	};
+};
+
+&tlmm {
+	pmx_mdss2: pmx_mdss2 {
+		mdss_spi_active: mdss_spi_active {
+			mux {
+				pins = "gpio68", "gpio125";
+				function = "gpio";
+			};
+
+			config {
+				pins = "gpio68", "gpio125";
+				drive-strength = <8>;
+				bias-disable;
+				output-high;
+			};
+		};
+
+		mdss_spi_suspend: mdss_spi_suspend {
+			mux {
+				pins = "gpio68", "gpio125";
+				function = "gpio";
+			};
+
+			config {
+				pins = "gpio68", "gpio125";
+				drive-strength = <2>;
+				bias-pull-down;
+			};
+		};
+	};
+
+	hall_int_pin {
+		hall_sensor_int_default: hall_sensor_int_default {
+			mux {
+				pins = "gpio44";
+				function = "gpio";
+			};
+
+			config {
+				pins = "gpio44";
+				drive-strength = <16>;
+				bias-pull-up;
+			};
+		};
+	};
+};
