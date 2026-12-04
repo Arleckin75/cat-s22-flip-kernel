@@ -8,16 +8,32 @@ community GPL trees. Licensed GPL-2.0 (see `COPYING`).
 | Branch | Base | Arch | Purpose |
 |---|---|---|---|
 | `s22-4.9` | [axelwar716/cat-shit22-kernel](https://github.com/axelwar716/cat-shit22-kernel) `stock-stable-5` (msm89x7-mainline msm-4.9), full history | arm (32-bit) | drop-in for the stock V30 kernel, loads the vendor modules; current Android 16 ROM |
-| `s22-4.19` | [ajimsjames/kernel_msm-4.19](https://github.com/ajimsjames/kernel_msm-4.19) `cats22-4.19` at 42b8d6e, on a snapshot of Mi-Thorium kernel_msm-4.19 | arm64 | work toward Android 17 (64-bit kernel, BPF JIT) |
+| `s22-4.19` | [ajimsjames/kernel_msm-4.19](https://github.com/ajimsjames/kernel_msm-4.19) `cats22-4.19` at 42b8d6e, on a snapshot of Mi-Thorium kernel_msm-4.19 | arm64 | upstream import, kept as is |
+| `develop` | `s22-4.19` + the S22 drivers from `s22-4.9` + our fixes | arm64 | work toward Android 17 (64-bit kernel, BPF JIT) |
 
-Status (2026-12-04): imported as published upstream, nothing built or tested
-here yet.
+Status (2026-12-04): `develop` builds and boots on the S22 into a test
+recovery (arm64 AOSP 16); the other branches are imported as published.
 
-## This branch
+## This branch (`develop`)
 
-Upstream as of 2026-12-02. Missing for this device: lid (hall) driver,
-aw881xx speaker amp (aw8896 is included, not our chip), aw8155 HAC amp,
-wusb3801 Type-C, keypad backlight; vendor audio modules do not load on 4.19.
-To remove before any release: KernelSU (CONFIG_KSU), /dev/fb* mode 0666, the
-check_copy_size and do_open_execat changes, battery temperature rescaling,
-and selinux=permissive buildvariant=eng in scripts_build/build_boot_img.sh.
+Built with `build_cats22.sh` (AOSP clang r547379): `Image.gz`, the S22 base
+DTB `qm215-cats22-base.dtb` and the overlay `qm215-cats22-overlay.dtbo`;
+`mkboot_cats22.sh` packs boot.img (header v2, DTB section) and dtbo.img.
+
+Changes on top of `s22-4.19`: KernelSU and the unsafe workarounds removed
+(check_copy_size, do_open_execat, battery temperature rescaling, /dev/fb*
+0666), PSI enabled; the vendor DTS, audio/camera techpacks and prima imported
+with their sources in the commit messages; from `s22-4.9`: Android switch
+class, hall lid sensor, keypad scanning and backlight, aw881xx and aw8155
+amplifiers, the SPI cover display, camera flash, wusb3801 Type-C and the
+dual_role_usb class. The S22 base DTB follows the stock V30 QM215 DT where
+the generic one differs: splash regions, ramoops at 0x91400000, no fstab in
+the DT, main panel DSI PHY regulator in LDO mode with the panel vdd from L17
+(2.8-3.3 V).
+
+Tested on the phone (recovery, 2026-12-04): boot, adb, eMMC, keypad, touch,
+lid sensor, main display and backlight, ramoops. Not working or not tested
+yet: the cover display (probes, picture not checked), camera flash (probe
+-22), wusb3801 (deferred), eMMC inline crypto (-19), memshare/sharedmem
+(hyp_assign -95), qpnp LEDs (-10), audio, Wi-Fi/BT, camera, charging, a full
+Android boot.
