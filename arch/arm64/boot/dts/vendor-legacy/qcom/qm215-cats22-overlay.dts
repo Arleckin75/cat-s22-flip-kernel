@@ -1207,6 +1207,27 @@
 				clocks = <&rpmcc>, <0x20>;
 				clock-names = "ref_clk";
 			};
+
+			/* speaker smart PA, as in the stock V30 dtbo (aw88xxx_smartpa@34) */
+			aw881xx_smartpa@34 {
+				compatible = "awinic,aw881xx_smartpa";
+				reg = <0x34>;
+				reset-gpio = <&tlmm 66 0>;
+				irq-gpio = <&tlmm 59 0>;
+				re-min = <1000>;
+				re-max = <40000>;
+				status = "okay";
+			};
+		};
+	};
+
+	/* speaker PA on quinary MI2S, read by msm8952-dai-links.c */
+	fragment@100 {
+		target = <&int_codec>;
+
+		__overlay__ {
+			cat,quin-mi2s-codec-name = "aw881xx_smartpa.5-0034";
+			cat,quin-mi2s-codec-dai-name = "aw881xx-aif-5-34";
 		};
 	};
 
