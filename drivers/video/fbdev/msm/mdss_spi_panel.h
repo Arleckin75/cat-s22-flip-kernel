@@ -23,7 +23,7 @@
 
 #include "mdss_fb.h"
 #include "mdss_panel.h"
-#if 1
+#ifdef TARGET_HW_MDSS_MDP3
 #include "mdp3_dma.h"
 #endif
 
@@ -104,7 +104,7 @@ struct spi_panel_data {
 	struct spi_pinctrl_res pin_res;
 	struct mdss_module_power panel_power_data;
 	struct completion spi_panel_te;
-#if 1
+#ifdef TARGET_HW_MDSS_MDP3
 	struct mdp3_notification vsync_client;
 #endif
 	unsigned int vsync_status;
@@ -113,7 +113,8 @@ struct spi_panel_data {
 	int disp_te_gpio;
 	int rst_gpio;
 	int disp_dc_gpio;	/* command or data */
-	int blk_gpio;		/* backlight enable gpio */
+	bool rst_gpio_owned;
+	bool dc_gpio_owned;
 	struct spi_panel_cmds on_cmds;
 	struct spi_panel_cmds off_cmds;
 	bool (*check_status)(struct spi_panel_data *pdata);
@@ -132,6 +133,8 @@ struct spi_panel_data {
 	int byte_per_frame;
 	char *front_buf;
 	char *back_buf;
+	bool layer_commit_pending;	/* front_buf filled by pre_commit */
+	bool te_seen;			/* panel really pulses TE */
 	wait_queue_head_t tx_done_waitq;
 	struct mutex spi_tx_mutex;
 	struct mutex te_mutex;
@@ -148,7 +151,7 @@ struct spi_panel_data {
 	struct blocking_notifier_head notifier_head;
 };
 
-#if 1
+#ifdef TARGET_HW_MDSS_MDP3
 int mdss_spi_panel_kickoff(struct mdss_panel_data *pdata,
 				char __iomem *buf, int len, int stride);
 void mdp3_spi_vsync_enable(struct mdss_panel_data *pdata,
@@ -168,7 +171,8 @@ int mdss_spi_wait_tx_done(struct spi_panel_data *ctrl_pdata);
 int mdss_spi_panel_reset(struct mdss_panel_data *pdata, int enable);
 int mdss_spi_panel_on(struct mdss_panel_data *pdata);
 int mdss_spi_panel_off(struct mdss_panel_data *pdata);
-int mdss_spi_display_notify(struct spi_panel_data *ctrl_pdata, int event);
+int mdss_spi_display_register(void);
+
 #else
 static inline int is_spi_panel_continuous_splash_on(
 				struct mdss_panel_data *pdata)

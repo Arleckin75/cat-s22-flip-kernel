@@ -88,6 +88,8 @@ static u32 mdss_fb_pseudo_palette[16] = {
 };
 
 static struct msm_mdp_interface *mdp_instance;
+/* the SPI cover display registers its own interface (mdss_spi_display.c) */
+static struct msm_mdp_interface *spi_mdp_instance;
 
 static int mdss_fb_register(struct msm_fb_data_type *mfd);
 static int mdss_fb_open(struct fb_info *info, int user);
@@ -293,6 +295,28 @@ static void mdss_fb_set_bl_brightness(struct led_classdev *led_cdev,
 	if (!bl_lvl && value)
 		bl_lvl = 1;
 
+	/*
+	 * S22 cover (SPI, fb2): nothing runs the MDP commit that sets
+	 * allow_bl_update, and fb2 may stay blanked. Send every
+	 * lcd-backlight2 write straight to the panel.
+	 */
+	if (mfd->panel.type == SPI_PANEL) {
+		struct mdss_panel_data *pdata =
+			dev_get_platdata(&mfd->pdev->dev);
+
+		if (pdata && pdata->set_backlight) {
+			mutex_lock(&mfd->bl_lock);
+			mfd->allow_bl_update = true;
+			mfd->unset_bl_level = U32_MAX;
+			pdata->set_backlight(pdata, bl_lvl);
+			mfd->bl_level = bl_lvl;
+			mfd->bl_level_scaled = bl_lvl;
+			mutex_unlock(&mfd->bl_lock);
+		}
+		mfd->bl_level_usr = bl_lvl;
+		return;
+	}
+
 	if (!IS_CALIB_MODE_BL(mfd) && (!mfd->ext_bl_ctrl || !value ||
 							!mfd->bl_level)) {
 		mutex_lock(&mfd->bl_lock);
@@ -363,7 +387,11 @@ static ssize_t msm_fb_type_show(struct device *dev,
 		ret = scnprintf(buf, PAGE_SIZE, "edp panel\n");
 		break;
 	case SPI_PANEL:
-		ret = scnprintf(buf, PAGE_SIZE, "spi panel\n");
+		/*
+		 * The CAT vendor compositor treats the SPI cover like the stock
+		 * fb2: a DTV port on a pluggable framebuffer.
+		 */
+		ret = scnprintf(buf, PAGE_SIZE, "dtv panel\n");
 		break;
 	case RGB_PANEL:
 		ret = scnprintf(buf, PAGE_SIZE, "rgb panel\n");
@@ -1216,6 +1244,18 @@ static DEVICE_ATTR_RW(msm_fb_dfps_mode);
 static DEVICE_ATTR_RO(measured_fps);
 static DEVICE_ATTR_RW(msm_fb_persist_mode);
 static DEVICE_ATTR_RO(idle_power_collapse);
+
+/*
+ * The vendor compositor picks the external display as the first fb node
+ * with is_pluggable=1 whose "connected" node reads non-zero. The cover is
+ * soldered, so it is always connected.
+ */
+static ssize_t mdss_fb_get_connected(struct device *dev,
+		struct device_attribute *attr, char *buf)
+{
+	return scnprintf(buf, PAGE_SIZE, "1\n");
+}
+static DEVICE_ATTR(connected, 0444, mdss_fb_get_connected, NULL);
 static DEVICE_ATTR_RW(cabc);
 static DEVICE_ATTR_RW(color_enhance);
 static DEVICE_ATTR_RW(reading_mode);
@@ -1253,6 +1293,13 @@ static int mdss_fb_create_sysfs(struct msm_fb_data_type *mfd)
 	rc = sysfs_create_group(&mfd->fbi->dev->kobj, &mdss_fb_attr_group);
 	if (rc)
 		pr_err("sysfs group creation failed, rc=%d\n", rc);
+
+	if (!rc && mfd->panel.type == SPI_PANEL) {
+		rc = sysfs_create_file(&mfd->fbi->dev->kobj,
+				&dev_attr_connected.attr);
+		if (rc)
+			pr_err("connected sysfs creation failed, rc=%d\n", rc);
+	}
 	return rc;
 }
 
@@ -1531,42 +1578,11 @@ static int mdss_fb_init_panel_modes(struct msm_fb_data_type *mfd,
 }
 
 
-#if defined(CONFIG_FB_MSM_MDSS_SPI_PANEL)
-extern int mdss_spi_panel_kickoff(struct mdss_panel_data *pdata,
-			char __iomem *buf, int len, int dma_stride);
-extern int mdss_spi_panel_on(struct mdss_panel_data *pdata);
-extern int mdss_spi_panel_off(struct mdss_panel_data *pdata);
-static void mdss_spi_pan_display_handler(struct msm_fb_data_type *mfd)
-{
-	struct mdss_panel_data *pdata = dev_get_platdata(&mfd->pdev->dev);
-	if (pdata && mfd->fbi && mfd->fbi->screen_base) {
-		mdss_spi_panel_kickoff(pdata, mfd->fbi->screen_base,
-			mfd->fbi->fix.smem_len, mfd->fbi->fix.line_length);
-	}
-}
-static int mdss_spi_fb_on(struct msm_fb_data_type *mfd)
-{
-	struct mdss_panel_data *pdata = dev_get_platdata(&mfd->pdev->dev);
-	if (pdata)
-		return mdss_spi_panel_on(pdata);
-	return 0;
-}
-static int mdss_spi_fb_off(struct msm_fb_data_type *mfd)
-{
-	struct mdss_panel_data *pdata = dev_get_platdata(&mfd->pdev->dev);
-	if (pdata)
-		return mdss_spi_panel_off(pdata);
-	return 0;
-}
-static int mdss_spi_fb_init(struct msm_fb_data_type *mfd)
-{
-	return 0;
-}
-#endif
 
 static int mdss_fb_probe(struct platform_device *pdev)
 {
 	struct msm_fb_data_type *mfd = NULL;
+	struct msm_mdp_interface *panel_mdp;
 	struct mdss_panel_data *pdata;
 	struct fb_info *fbi;
 	struct mdss_overlay_private *mdp5_data = NULL;
@@ -1579,9 +1595,11 @@ static int mdss_fb_probe(struct platform_device *pdev)
 	if (!pdata)
 		return -EPROBE_DEFER;
 
-	if (!mdp_instance) {
+	panel_mdp = pdata->panel_info.type == SPI_PANEL ?
+		spi_mdp_instance : mdp_instance;
+	if (!panel_mdp) {
 		pr_err("mdss mdp resource not initialized yet\n");
-		return -ENODEV;
+		return -EPROBE_DEFER;
 	}
 
 	/*
@@ -1640,15 +1658,7 @@ static int mdss_fb_probe(struct platform_device *pdev)
 	pr_info("fb%d: split_mode:%d left:%d right:%d\n", mfd->index,
 		mfd->split_mode, mfd->split_fb_left, mfd->split_fb_right);
 
-	mfd->mdp = *mdp_instance;
-#if defined(CONFIG_FB_MSM_MDSS_SPI_PANEL)
-	if (mfd->panel.type == SPI_PANEL) {
-		mfd->mdp.init_fnc = mdss_spi_fb_init;
-		mfd->mdp.on_fnc = mdss_spi_fb_on;
-		mfd->mdp.off_fnc = mdss_spi_fb_off;
-		mfd->mdp.dma_fnc = mdss_spi_pan_display_handler;
-	}
-#endif
+	mfd->mdp = *panel_mdp;
 
 	rc = of_property_read_bool(pdev->dev.of_node,
 		"qcom,boot-indication-enabled");
@@ -5476,6 +5486,7 @@ int mdss_register_panel(struct platform_device *pdev,
 	struct mdss_panel_data *pdata)
 {
 	struct platform_device *fb_pdev, *mdss_pdev;
+	struct msm_mdp_interface *panel_mdp;
 	struct device_node *node = NULL;
 	int rc = 0;
 	bool master_panel = true;
@@ -5485,7 +5496,9 @@ int mdss_register_panel(struct platform_device *pdev,
 		return -ENODEV;
 	}
 
-	if (!mdp_instance) {
+	panel_mdp = pdata->panel_info.type == SPI_PANEL ?
+		spi_mdp_instance : mdp_instance;
+	if (!panel_mdp) {
 		pr_err("mdss mdp resource not initialized yet\n");
 		return -EPROBE_DEFER;
 	}
@@ -5531,8 +5544,8 @@ int mdss_register_panel(struct platform_device *pdev,
 			fb_pdev->dev.platform_data = pdata;
 	}
 
-	if (master_panel && mdp_instance->panel_register_done)
-		mdp_instance->panel_register_done(pdata);
+	if (master_panel && panel_mdp->panel_register_done)
+		panel_mdp->panel_register_done(pdata);
 
 mdss_notfound:
 	of_node_put(node);
@@ -5551,6 +5564,17 @@ int mdss_fb_register_mdp_instance(struct msm_mdp_interface *mdp)
 	return 0;
 }
 EXPORT_SYMBOL(mdss_fb_register_mdp_instance);
+
+int mdss_fb_register_spi_mdp_instance(struct msm_mdp_interface *mdp)
+{
+	if (spi_mdp_instance == mdp)
+		return 0;
+	if (spi_mdp_instance)
+		return -EINVAL;
+	spi_mdp_instance = mdp;
+	return 0;
+}
+EXPORT_SYMBOL(mdss_fb_register_spi_mdp_instance);
 
 int mdss_fb_get_phys_info(dma_addr_t *start, unsigned long *len, int fb_num)
 {

@@ -28,6 +28,48 @@
 #endif
 
 DEFINE_LED_TRIGGER(bl_led_trigger);
+/* Hall reports 1=open, 0=closed on the S22.
+ * s22_cover_stock_off=1 replicates the stock kernel with the lid closed:
+ * PANEL_OFF skips the panel off commands (28h/10h) and the reset/dc low,
+ * but still cuts the panel regulators and selects the sleep pinctrl state;
+ * a backlight level of 0 leaves the cover backlight GPIO as it is.  On lid
+ * open the GPIO is resynced to the last requested level.
+ * s22_cover_stock_off=0 keeps the v12 behaviour (always off cmds + reset,
+ * backlight GPIO follows the requested level immediately). */
+static int s22_cover_lid_open = 1;
+static u32 s22_cover_requested_bl = 255;
+static int s22_cover_bl_gpio = -EINVAL;
+static bool s22_cover_stock_off = true;
+/* "bool" is redefined to _Bool by an included header, so module_param(...,
+ * bool, ...) does not expand; register param_ops_bool directly. */
+module_param_cb(s22_cover_stock_off, &param_ops_bool, &s22_cover_stock_off,
+		0644);
+MODULE_PARM_DESC(s22_cover_stock_off,
+	"lid closed: skip cover panel off cmds/reset and keep backlight GPIO (stock)");
+
+static bool s22_cover_stock_closed(void)
+{
+	return READ_ONCE(s22_cover_stock_off) && !READ_ONCE(s22_cover_lid_open);
+}
+
+void mdss_spi_get_hall_state(int state)
+{
+	int was_open = READ_ONCE(s22_cover_lid_open);
+
+	WRITE_ONCE(s22_cover_lid_open, !!state);
+	pr_info("%s: lid %s\n", __func__, state ? "open" : "closed");
+
+	/* Called from the hall work function (or probe): may sleep. */
+	if (state && !was_open && READ_ONCE(s22_cover_stock_off) &&
+	    gpio_is_valid(s22_cover_bl_gpio)) {
+		u32 bl = READ_ONCE(s22_cover_requested_bl);
+
+		gpio_set_value_cansleep(s22_cover_bl_gpio, bl > 0);
+		pr_info("s22_cover: lid open, backlight gpio -> %d (bl=%u)\n",
+			bl > 0, bl);
+	}
+}
+EXPORT_SYMBOL(mdss_spi_get_hall_state);
 int mdss_spi_panel_reset(struct mdss_panel_data *pdata, int enable)
 {
 	struct spi_panel_data *ctrl_pdata = NULL;
@@ -58,34 +100,22 @@ int mdss_spi_panel_reset(struct mdss_panel_data *pdata, int enable)
 	pinfo = &(ctrl_pdata->panel_data.panel_info);
 
 	if (enable) {
-		rc = gpio_request(ctrl_pdata->rst_gpio, "disp_rst_n");
-		if (rc == -EBUSY) {
-			gpio_free(ctrl_pdata->rst_gpio);
+		if (!ctrl_pdata->rst_gpio_owned) {
 			rc = gpio_request(ctrl_pdata->rst_gpio, "disp_rst_n");
-		}
-		if (rc) {
-			if (pinfo->cont_splash_enabled) {
-				pr_warn("display reset gpio request busy/failed (%d), continuing with cont_splash\n", rc);
-				rc = 0;
-			} else {
+			if (rc) {
 				pr_err("display reset gpio request failed: %d\n", rc);
 				return rc;
 			}
+			ctrl_pdata->rst_gpio_owned = true;
 		}
 
-		rc = gpio_request(ctrl_pdata->disp_dc_gpio, "disp_dc");
-		if (rc == -EBUSY) {
-			gpio_free(ctrl_pdata->disp_dc_gpio);
+		if (!ctrl_pdata->dc_gpio_owned) {
 			rc = gpio_request(ctrl_pdata->disp_dc_gpio, "disp_dc");
-		}
-		if (rc) {
-			if (pinfo->cont_splash_enabled) {
-				pr_warn("display dc gpio request busy/failed (%d), continuing with cont_splash\n", rc);
-				rc = 0;
-			} else {
+			if (rc) {
 				pr_err("display dc gpio request failed: %d\n", rc);
 				return rc;
 			}
+			ctrl_pdata->dc_gpio_owned = true;
 		}
 
 		if (!pinfo->cont_splash_enabled) {
@@ -105,11 +135,17 @@ int mdss_spi_panel_reset(struct mdss_panel_data *pdata, int enable)
 			pr_err("%s: Reset panel done\n", __func__);
 		}
 	} else {
-		gpio_direction_output((ctrl_pdata->rst_gpio), 0);
-		gpio_free(ctrl_pdata->rst_gpio);
+		if (ctrl_pdata->rst_gpio_owned) {
+			gpio_direction_output(ctrl_pdata->rst_gpio, 0);
+			gpio_free(ctrl_pdata->rst_gpio);
+			ctrl_pdata->rst_gpio_owned = false;
+		}
 
-		gpio_direction_output(ctrl_pdata->disp_dc_gpio, 0);
-		gpio_free(ctrl_pdata->disp_dc_gpio);
+		if (ctrl_pdata->dc_gpio_owned) {
+			gpio_direction_output(ctrl_pdata->disp_dc_gpio, 0);
+			gpio_free(ctrl_pdata->disp_dc_gpio);
+			ctrl_pdata->dc_gpio_owned = false;
+		}
 	}
 	if (pinfo->cont_splash_enabled)
 		pinfo->cont_splash_enabled = false;
@@ -217,9 +253,14 @@ static int mdss_spi_panel_power_off(struct mdss_panel_data *pdata)
 		return -EINVAL;
 	ctrl_pdata = container_of(pdata, struct spi_panel_data,
 					panel_data);
-	ret = mdss_spi_panel_reset(pdata, 0);
-	if (ret)
-		pr_warn("%s: Panel reset failed. rc=%d\n", __func__, ret);
+	if (s22_cover_stock_closed()) {
+		pr_info("s22_cover: lid closed, keeping reset/dc lines\n");
+	} else {
+		ret = mdss_spi_panel_reset(pdata, 0);
+		if (ret)
+			pr_warn("%s: Panel reset failed. rc=%d\n",
+				__func__, ret);
+	}
 
 	if (mdss_spi_panel_pinctrl_set_state(ctrl_pdata, false))
 		pr_warn("reset disable: pinctrl not enabled\n");
@@ -291,10 +332,15 @@ static int mdss_spi_panel_power_off(struct mdss_panel_data *pdata)
 	ctrl_pdata = container_of(pdata, struct spi_panel_data,
 				panel_data);
 
-	ret = mdss_spi_panel_reset(pdata, 0);
-	if (ret) {
-		pr_warn("%s: Panel reset failed. rc=%d\n", __func__, ret);
-		ret = 0;
+	if (s22_cover_stock_closed()) {
+		pr_info("s22_cover: lid closed, keeping reset/dc lines\n");
+	} else {
+		ret = mdss_spi_panel_reset(pdata, 0);
+		if (ret) {
+			pr_warn("%s: Panel reset failed. rc=%d\n",
+				__func__, ret);
+			ret = 0;
+		}
 	}
 
 	if (mdss_spi_panel_pinctrl_set_state(ctrl_pdata, false))
@@ -393,8 +439,6 @@ static int mdss_spi_panel_blank(struct mdss_panel_data *pdata, int power_state)
 				panel_data);
 
 	if (ctrl_pdata->ctrl_state & CTRL_STATE_PANEL_INIT) {
-		if (gpio_is_valid(ctrl_pdata->blk_gpio))
-			gpio_set_value(ctrl_pdata->blk_gpio, 0);
 		ret = ctrl_pdata->off(pdata);
 		if (ret) {
 			pr_err("%s: Panel OFF failed\n", __func__);
@@ -445,6 +489,7 @@ static int mdss_spi_panel_event_handler(struct mdss_panel_data *pdata,
 		power_state = (int) (unsigned long) arg;
 		ctrl_pdata->ctrl_state &= ~CTRL_STATE_MDP_ACTIVE;
 		rc = mdss_spi_panel_blank(pdata, power_state);
+		rc = mdss_spi_panel_power_ctrl(pdata, power_state);
 		break;
 	default:
 		pr_debug("%s: unhandled event=%d\n", __func__, event);
@@ -502,7 +547,7 @@ void enable_spi_panel_te_irq(struct spi_panel_data *ctrl_pdata,
 	mutex_unlock(&ctrl_pdata->te_mutex);
 }
 
-#if 1
+#ifdef TARGET_HW_MDSS_MDP3
 int mdss_spi_panel_kickoff(struct mdss_panel_data *pdata,
 			char __iomem *buf, int len, int dma_stride)
 {
@@ -525,11 +570,6 @@ int mdss_spi_panel_kickoff(struct mdss_panel_data *pdata,
 				panel_data);
 
 	tx_buf = ctrl_pdata->tx_buf;
-	if (!tx_buf) {
-		pr_err("%s: tx_buf is NULL, outer display not ready\n", __func__);
-		return -ENOMEM;
-	}
-
 	panel_xres = ctrl_pdata->panel_data.panel_info.xres;
 	panel_yres = ctrl_pdata->panel_data.panel_info.yres;
 
@@ -537,60 +577,31 @@ int mdss_spi_panel_kickoff(struct mdss_panel_data *pdata,
 	actual_stride = panel_xres * byte_per_pixel;
 	padding_length = dma_stride - actual_stride;
 
-	if (dma_stride >= panel_xres * 4) {
-		/* Input buffer is 32-bit ARGB8888 (stride 512 bytes for 128x128). Convert to RGB565! */
-		u16 *dst16 = (u16 *)tx_buf;
-		while (scan_count < panel_yres) {
-			u32 *src32 = (u32 *)(buf + scan_count * dma_stride);
-			int x;
-			for (x = 0; x < panel_xres; x++) {
-				u32 px = src32[x];
-				u8 r = (px >> 16) & 0xFF;
-				u8 g = (px >> 8) & 0xFF;
-				u8 b = px & 0xFF;
-				dst16[scan_count * panel_xres + x] = ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3);
-			}
-			scan_count++;
-		}
-	} else {
-		/* Native 16-bit RGB565 */
-		while (scan_count < panel_yres) {
-			memcpy((tx_buf + scan_count * actual_stride),
-				(buf + scan_count * (actual_stride + padding_length)),
-					actual_stride);
-			scan_count++;
-		}
+	/* remove the padding and copy to continuous buffer */
+	while (scan_count < panel_yres) {
+		memcpy((tx_buf + scan_count * actual_stride),
+			(buf + scan_count * (actual_stride + padding_length)),
+				actual_stride);
+		scan_count++;
 	}
+
+	enable_spi_panel_te_irq(ctrl_pdata, true);
 
 	mutex_lock(&ctrl_pdata->spi_tx_mutex);
-	/* Set memory write command (0x2C) and column/row window before sending pixels */
-	{
-		u8 cmd_caset = 0x2A;
-		u8 param_caset[4] = {0x00, 0x02, 0x00, 0x81};
-		u8 cmd_raset = 0x2B;
-		u8 param_raset[4] = {0x00, 0x03, 0x00, 0x82};
-		u8 cmd_ramwr = 0x2C;
+	reinit_completion(&ctrl_pdata->spi_panel_te);
 
-		gpio_direction_output(ctrl_pdata->disp_dc_gpio, 0);
-		mdss_spi_tx_command(&cmd_caset);
-		gpio_direction_output(ctrl_pdata->disp_dc_gpio, 1);
-		mdss_spi_tx_parameter(param_caset, 4);
+	rc = wait_for_completion_timeout(&ctrl_pdata->spi_panel_te,
+				   msecs_to_jiffies(SPI_PANEL_TE_TIMEOUT));
 
-		gpio_direction_output(ctrl_pdata->disp_dc_gpio, 0);
-		mdss_spi_tx_command(&cmd_raset);
-		gpio_direction_output(ctrl_pdata->disp_dc_gpio, 1);
-		mdss_spi_tx_parameter(param_raset, 4);
+	if (rc == 0)
+		pr_err("wait panel TE time out\n");
 
-		gpio_direction_output(ctrl_pdata->disp_dc_gpio, 0);
-		mdss_spi_tx_command(&cmd_ramwr);
-		gpio_direction_output(ctrl_pdata->disp_dc_gpio, 1);
-	}
 	rc = mdp3_spi_tx_pixel(tx_buf, ctrl_pdata->byte_per_frame);
 	mutex_unlock(&ctrl_pdata->spi_tx_mutex);
 
 	return rc;
 }
-#endif
+#else
 void mdss_spi_tx_fb_complete(void *ctx)
 {
 	struct spi_panel_data *ctrl_pdata = ctx;
@@ -601,9 +612,9 @@ void mdss_spi_tx_fb_complete(void *ctx)
 				atomic_read(&ctrl_pdata->koff_cnt));
 		}
 		wake_up_all(&ctrl_pdata->tx_done_waitq);
-		mdss_spi_display_notify(ctrl_pdata, MDP_NOTIFY_FRAME_DONE);
 	}
 }
+#endif
 
 static int mdss_spi_read_panel_data(struct mdss_panel_data *pdata,
 		u8 reg_addr, u8 *data, u8 len)
@@ -651,7 +662,7 @@ int mdss_spi_panel_on(struct mdss_panel_data *pdata)
 			msleep(ctrl->on_cmds.cmds[i].dchdr.wait);
 	}
 
-	/* blank_state */;
+	pinfo->blank_state = MDSS_PANEL_BLANK_UNBLANK;
 
 	pr_debug("%s:-\n", __func__);
 
@@ -674,6 +685,14 @@ int mdss_spi_panel_off(struct mdss_panel_data *pdata)
 	ctrl = container_of(pdata, struct spi_panel_data,
 				panel_data);
 
+	/* Callers still clear CTRL_STATE_PANEL_INIT, so the next power on
+	 * does the full reset + on_cmds init (the panel loses VDD anyway). */
+	if (s22_cover_stock_closed()) {
+		pr_info("s22_cover: lid closed, skipping panel off cmds\n");
+		pinfo->blank_state = MDSS_PANEL_BLANK_BLANK;
+		return 0;
+	}
+
 	for (i = 0; i < ctrl->off_cmds.cmd_cnt; i++) {
 		/* pull down dc gpio indicate this is command */
 		gpio_direction_output(ctrl->disp_dc_gpio, 0);
@@ -689,7 +708,7 @@ int mdss_spi_panel_off(struct mdss_panel_data *pdata)
 			msleep(ctrl->off_cmds.cmds[i].dchdr.wait);
 	}
 
-	/* blank_state */;
+	pinfo->blank_state = MDSS_PANEL_BLANK_BLANK;
 
 	pr_debug("%s:-\n", __func__);
 	return 0;
@@ -1164,6 +1183,9 @@ static int mdss_spi_panel_parse_dt(struct device_node *np,
 	pinfo->bpp = (!rc ? tmp : 16);
 
 	pinfo->pdest = DISPLAY_1;
+	/* Exposed as is_pluggable=1 in msm_fb_panel_info: the vendor
+	 * compositor only considers pluggable nodes for the external display. */
+	pinfo->is_pluggable = true;
 
 	ctrl_pdata->bklt_ctrl = SPI_UNKNOWN_CTRL;
 	data = of_get_property(np, "qcom,mdss-spi-bl-pmic-control-type", NULL);
@@ -1320,6 +1342,20 @@ static void mdss_spi_panel_bklt_pwm(struct spi_panel_data *ctrl, int level)
 static void mdss_spi_panel_bl_ctrl(struct mdss_panel_data *pdata,
 							u32 bl_level)
 {
+	static int s22_cover_bl_gpio_level = -1;
+	int level = bl_level > 0;
+
+	/* The MDP3 commit path never reaches bl_ctrl_update() for the cover
+	 * panel, so drive the backlight GPIO here, before the deferral. */
+	if (gpio_is_valid(s22_cover_bl_gpio) &&
+	    !(!level && s22_cover_stock_closed())) {
+		gpio_set_value_cansleep(s22_cover_bl_gpio, level);
+		if (level != s22_cover_bl_gpio_level) {
+			s22_cover_bl_gpio_level = level;
+			pr_info_ratelimited("cover backlight gpio -> %d (bl=%u)\n",
+				level, bl_level);
+		}
+	}
     /* Allow panel backlight update if secure UI is enabled */
 	if (bl_level && !mdp3_res->secure_update_bl) {
 		mdp3_res->bklt_level = bl_level;
@@ -1344,19 +1380,23 @@ void mdss_spi_panel_bl_ctrl_update(struct mdss_panel_data *pdata,
 
 	if ((bl_level < pdata->panel_info.bl_min) && (bl_level != 0))
 		bl_level = pdata->panel_info.bl_min;
+	WRITE_ONCE(s22_cover_requested_bl, bl_level);
+	if (gpio_is_valid(s22_cover_bl_gpio)) {
+		if (!bl_level && s22_cover_stock_closed())
+			pr_info("s22_cover: lid closed, keeping backlight gpio\n");
+		else
+			gpio_set_value_cansleep(s22_cover_bl_gpio,
+						bl_level > 0);
+	}
 
 	switch (ctrl_pdata->bklt_ctrl) {
 	case SPI_BL_WLED:
-		if (gpio_is_valid(ctrl_pdata->blk_gpio))
-			gpio_direction_output(ctrl_pdata->blk_gpio, bl_level > 0 ? 1 : 0);
 		led_trigger_event(bl_led_trigger, bl_level);
 		break;
 	case SPI_BL_PWM:
 		mdss_spi_panel_bklt_pwm(ctrl_pdata, bl_level);
 		break;
 	default:
-		if (gpio_is_valid(ctrl_pdata->blk_gpio))
-			gpio_direction_output(ctrl_pdata->blk_gpio, bl_level > 0 ? 1 : 0);
 		pr_err("%s: Unknown bl_ctrl configuration %d\n",
 			__func__, ctrl_pdata->bklt_ctrl);
 		break;
@@ -1537,6 +1577,8 @@ static irqreturn_t spi_panel_te_handler(int irq, void *data)
 	struct spi_panel_data *ctrl_pdata = (struct spi_panel_data *)data;
 	ktime_t vsync_time;
 	static int te_count;
+
+	ctrl_pdata->te_seen = true;
 	complete(&ctrl_pdata->spi_panel_te);
 
 	if (ctrl_pdata->vsync_enable && (++te_count ==
@@ -1581,6 +1623,7 @@ static struct device_node *mdss_spi_pref_prim_panel(
 					__func__, __LINE__);
 	spi_pan_node = of_parse_phandle(pdev->dev.of_node,
 					"qcom,spi-pref-prim-pan", 0);
+	/* CAT's v30 DT uses the older DSI-named phandle for this SPI panel. */
 	if (!spi_pan_node)
 		spi_pan_node = of_parse_phandle(pdev->dev.of_node,
 					"qcom,dsi-pref-prim-pan", 0);
@@ -1621,7 +1664,8 @@ static int spi_panel_device_register(struct device_node *pan_node,
 		return rc;
 	}
 
-	pinfo->panel_max_fps = mdss_panel_get_framerate(pinfo);
+	pinfo->panel_max_fps = mdss_panel_get_framerate(pinfo,
+		FPS_RESOLUTION_HZ);
 	pinfo->panel_max_vtotal = mdss_panel_get_vtotal(pinfo);
 
 	ctrl_pdata->disp_te_gpio = of_get_named_gpio(ctrl_pdev->dev.of_node,
@@ -1642,20 +1686,21 @@ static int spi_panel_device_register(struct device_node *pan_node,
 		pr_err("%s:%d, reset gpio not specified\n",
 						__func__, __LINE__);
 
-	ctrl_pdata->blk_gpio = of_get_named_gpio(ctrl_pdev->dev.of_node,
-			 "qcom,mdss-spi-blk-gpio", 0);
-	if (gpio_is_valid(ctrl_pdata->blk_gpio)) {
-		rc = gpio_request(ctrl_pdata->blk_gpio, "spi_blk_gpio");
-		if (rc == -EBUSY) {
-			gpio_free(ctrl_pdata->blk_gpio);
-			rc = gpio_request(ctrl_pdata->blk_gpio, "spi_blk_gpio");
+	s22_cover_bl_gpio = of_get_named_gpio(ctrl_pdev->dev.of_node,
+			"qcom,mdss-spi-blk-gpio", 0);
+	if (gpio_is_valid(s22_cover_bl_gpio)) {
+		rc = devm_gpio_request_one(&ctrl_pdev->dev, s22_cover_bl_gpio,
+			GPIOF_OUT_INIT_HIGH, "s22-cover-backlight");
+		if (rc) {
+			pr_warn("cover backlight GPIO unavailable: %d\n", rc);
+			s22_cover_bl_gpio = -EINVAL;
+		} else {
+			pr_info("cover backlight gpio %d requested\n",
+				s22_cover_bl_gpio);
 		}
-		if (!rc) {
-			gpio_direction_output(ctrl_pdata->blk_gpio, 1);
-			gpio_export(ctrl_pdata->blk_gpio, false);
-		}
-		pr_info("mdss_spi_panel: blk_gpio=%d request rc=%d\n",
-			ctrl_pdata->blk_gpio, rc);
+	} else {
+		pr_warn("cover backlight GPIO not in DT: %d\n",
+			s22_cover_bl_gpio);
 	}
 
 	ctrl_pdata->panel_data.event_handler = mdss_spi_panel_event_handler;
@@ -1674,13 +1719,18 @@ static int spi_panel_device_register(struct device_node *pan_node,
 		}
 		if (ctrl_pdata->bklt_ctrl == SPI_BL_PWM)
 			ctrl_pdata->pwm_enabled = 1;
-		/* blank_state */;
+		pinfo->blank_state = MDSS_PANEL_BLANK_UNBLANK;
 		ctrl_pdata->ctrl_state |=
 			(CTRL_STATE_PANEL_INIT | CTRL_STATE_MDP_ACTIVE);
 	} else {
 		pinfo->panel_power_state = MDSS_PANEL_POWER_OFF;
 	}
 
+	/* CAT's panel node has no compatible property, so there is no separate
+	 * spi_display platform device. Register its interface from the panel. */
+	rc = mdss_spi_display_register();
+	if (rc)
+		return rc;
 	rc = mdss_register_panel(ctrl_pdev, &(ctrl_pdata->panel_data));
 	if (rc) {
 		pr_err("%s: unable to register SPI panel\n", __func__);
@@ -1788,6 +1838,7 @@ static int mdss_spi_panel_probe(struct platform_device *pdev)
 	spi_pan_node = mdss_spi_pref_prim_panel(pdev);
 	if (!spi_pan_node) {
 		pr_err("%s: can't find panel node %s\n", __func__, panel_cfg);
+		rc = -ENODEV;
 		goto error_pan_node;
 	}
 
@@ -1813,18 +1864,19 @@ static int mdss_spi_panel_probe(struct platform_device *pdev)
 	mutex_init(&ctrl_pdata->te_mutex);
 	init_waitqueue_head(&ctrl_pdata->tx_done_waitq);
 
-	gpio_direction_input(ctrl_pdata->disp_te_gpio);
 	rc = devm_request_irq(&pdev->dev,
 		gpio_to_irq(ctrl_pdata->disp_te_gpio),
 		spi_panel_te_handler, IRQF_TRIGGER_RISING,
 		"TE_GPIO", ctrl_pdata);
 	if (rc) {
-		pr_warn("TE request_irq failed (%d), proceeding without TE IRQ\n", rc);
-		ctrl_pdata->disp_te_gpio = -1;
-		rc = 0;
+		pr_err("TE request_irq failed.\n");
+		goto error_te_request;
 	}
+	/* enable_spi_panel_te_irq() counts from "disabled"; request_irq
+	 * leaves the line enabled, which triggered "Unbalanced enable". */
+	disable_irq(gpio_to_irq(ctrl_pdata->disp_te_gpio));
 
-	pr_info("%s: spi panel successfully initialized\n", __func__);
+	pr_debug("%s: spi panel  initialized\n", __func__);
 	return 0;
 
 error_te_request:
