@@ -1935,8 +1935,6 @@ EXPORT_SYMBOL(fb_set_suspend);
  *
  */
 
-static char *fb_devnode(struct device *dev, umode_t *mode) { if (mode) *mode = 0666; return NULL; }
-
 static int __init
 fbmem_init(void)
 {
@@ -1952,8 +1950,6 @@ fbmem_init(void)
 	}
 
 	fb_class = class_create(THIS_MODULE, "graphics");
-	if (!IS_ERR(fb_class))
-		fb_class->devnode = fb_devnode;
 	if (IS_ERR(fb_class)) {
 		ret = PTR_ERR(fb_class);
 		pr_warn("Unable to create fb class; errno = %d\n", ret);
