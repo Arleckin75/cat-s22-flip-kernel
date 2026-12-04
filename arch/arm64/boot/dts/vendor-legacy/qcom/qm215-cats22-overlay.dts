@@ -1,0 +1,1439 @@
+/dts-v1/;
+/plugin/;
+
+/ {
+	model = "QRD";
+	qcom,board-id = <0x1000b 0x04>;
+
+	fragment@0 {
+		target = <&blsp1_uart2>;
+
+		__overlay__ {
+			status = "ok";
+			pinctrl-names = "default";
+			pinctrl-0 = <&uart_console_active>;
+		};
+	};
+
+	fragment@1 {
+		target = <&soc>;
+
+		__overlay__ {
+
+			flash0: qcom,camera-flash {
+				cell-index = <0x00>;
+				compatible = "qcom,qm215-gpio-flash";
+				qcom,flash-type = <0x02>;
+				gpios = <&tlmm>, <0x21 0x00>, <&tlmm>, <0x22 0x00>;
+				qcom,gpio-req-tbl-num = <0x00 0x01>;
+				qcom,gpio-req-tbl-flags = <0x00 0x00>;
+				qcom,gpio-flash-en = <0x00>;
+				qcom,gpio-flash-now = <0x01>;
+				qcom,gpio-flash-reset = <0x01>;
+				qcom,gpio-req-tbl-label = "CAM_FLASH", "CAM_TORCH";
+				status = "ok";
+				phandle = <0x01>;
+			};
+		};
+	};
+
+	fragment@2 {
+		target = <&cci>;
+
+		__overlay__ {
+			#address-cells = <0x01>;
+			#size-cells = <0x00>;
+
+			actuator0: qcom,actuator@0 {
+				cell-index = <0x00>;
+				reg = <0x00>;
+				compatible = "qcom,actuator";
+				qcom,cci-master = <0x00>;
+				cam_vaf-supply = <&pm8916_l10>;
+				qcom,cam-vreg-name = "cam_vaf";
+				qcom,cam-vreg-min-voltage = <0x2b7cd0>;
+				qcom,cam-vreg-max-voltage = <0x2b7cd0>;
+				qcom,cam-vreg-op-mode = <0x13880>;
+				phandle = <0x02>;
+			};
+
+			qcom,camera@0 {
+				cell-index = <0x00>;
+				compatible = "qcom,camera";
+				reg = <0x00>;
+				qcom,csiphy-sd-index = <0x00>;
+				qcom,csid-sd-index = <0x00>;
+				qcom,mount-angle = <0x5a>;
+				qcom,led-flash-src = <&flash0>;
+				qcom,actuator-src = <&actuator0>;
+				cam_vana-supply = <&pm8916_l16>;
+				cam_vio-supply = <&pm8916_l6>;
+				qcom,cam-vreg-name = "cam_vio", "cam_vana";
+				qcom,cam-vreg-min-voltage = <0x00 0x2ab980>;
+				qcom,cam-vreg-max-voltage = <0x00 0x2ab980>;
+				qcom,cam-vreg-op-mode = <0x00 0x13880>;
+				pinctrl-names = "cam_default", "cam_suspend";
+				pinctrl-0 = <&cam_sensor_mclk0_default>, <&cam_sensor_rear_vdig_qm215>, <&cam_sensor_rear_default>;
+				pinctrl-1 = <&cam_sensor_mclk0_sleep>, <&cam_sensor_rear_vdig_sleep_qm215>, <&cam_sensor_rear_sleep>;
+				gpios = <&tlmm>, <0x1a 0x00>, <&tlmm>, <0x24 0x00>, <&tlmm>, <0x23 0x00>, <&tlmm>, <0x19 0x00>;
+				qcom,gpio-reset = <0x01>;
+				qcom,gpio-standby = <0x02>;
+				qcom,gpio-vdig = <0x03>;
+				qcom,gpio-req-tbl-num = <0x00 0x01 0x02 0x03>;
+				qcom,gpio-req-tbl-flags = <0x01 0x00 0x00 0x00>;
+				qcom,gpio-req-tbl-label = "CAMIF_MCLK0", "CAM_RESET0", "CAM_STANDBY0", "CAM_VDIG0";
+				qcom,sensor-position = <0x00>;
+				qcom,sensor-mode = <0x00>;
+				qcom,cci-master = <0x00>;
+				status = "ok";
+				clocks = <&gcc>, <0x9f>, <&gcc>, <0x67>;
+				clock-names = "cam_src_clk", "cam_clk";
+				qcom,clock-rates = <0x16e3600 0x00>;
+			};
+
+			qcom,camera@1 {
+				cell-index = <0x01>;
+				compatible = "qcom,camera";
+				reg = <0x01>;
+				qcom,csiphy-sd-index = <0x01>;
+				qcom,csid-sd-index = <0x01>;
+				qcom,mount-angle = <0x10e>;
+				cam_vana-supply = <&pm8916_l16>;
+				cam_vio-supply = <&pm8916_l6>;
+				qcom,cam-vreg-name = "cam_vio", "cam_vana";
+				qcom,cam-vreg-min-voltage = <0x00 0x2ab980>;
+				qcom,cam-vreg-max-voltage = <0x00 0x2ab980>;
+				qcom,cam-vreg-op-mode = <0x00 0x13880>;
+				qcom,gpio-no-mux = <0x00>;
+				pinctrl-names = "cam_default", "cam_suspend";
+				pinctrl-0 = <&cam_sensor_mclk2_default>, <&cam_sensor_rear_vdig_qm215>, <&cam_sensor_front1_default>;
+				pinctrl-1 = <&cam_sensor_mclk2_sleep>, <&cam_sensor_rear_vdig_sleep_qm215>, <&cam_sensor_front1_sleep>;
+				gpios = <&tlmm>, <0x1c 0x00>, <&tlmm>, <0x28 0x00>, <&tlmm>, <0x27 0x00>, <&tlmm>, <0x19 0x00>;
+				qcom,gpio-reset = <0x01>;
+				qcom,gpio-standby = <0x02>;
+				qcom,gpio-vdig = <0x03>;
+				qcom,gpio-req-tbl-num = <0x00 0x01 0x02 0x03>;
+				qcom,gpio-req-tbl-flags = <0x01 0x00 0x00 0x00>;
+				qcom,gpio-req-tbl-label = "CAM_MCLK2", "CAM_RESET2", "CAM_STANDBY2", "CAMIF_VDIG2";
+				qcom,sensor-position = <0x01>;
+				qcom,sensor-mode = <0x00>;
+				qcom,cci-master = <0x01>;
+				status = "ok";
+				clocks = <&gcc>, <0xa1>, <&gcc>, <0x69>;
+				clock-names = "cam_src_clk", "cam_clk";
+				qcom,clock-rates = <0x16e3600 0x00>;
+			};
+		};
+	};
+
+	fragment@3 {
+		target = <&pm8916_chg>;
+
+		__overlay__ {
+			status = "ok";
+			qcom,chgr-led-support;
+			qcom,vddmax-mv = <0x10e5>;
+			qcom,vddsafe-mv = <0x10e5>;
+			qcom,vinmin-mv = <0x1194>;
+			qcom,ibatsafe-ma = <0x578>;
+			qcom,cool-bat-mv = <0x10e5>;
+			qcom,warm-bat-mv = <0x1068>;
+			qcom,cool-bat-decidegc = <0x96>;
+			qcom,warm-bat-decidegc = <0x258>;
+			qcom,ibatmax-warm-ma = <0x3e8>;
+			qcom,ibatmax-cool-ma = <0x190>;
+			qcom,batt-cold-percentage = <0x46>;
+			qcom,batt-hot-percentage = <0x0a>;
+			qcom,thermal-mitigation = <0x578 0x44c 0x258 0x1f4 0x00>;
+			qcom,bpd-detection = "bpd_id";
+		};
+	};
+
+	fragment@4 {
+		target = <&pm8916_bms>;
+
+		__overlay__ {
+			status = "ok";
+			qcom,battery-data = <&qrd_batterydata>;
+			qcom,batt-aging-comp;
+			qcom,resume-soc = <0x63>;
+			qcom,use-voltage-soc;
+		};
+	};
+
+	fragment@5 {
+		target = <&pm8916_vib>;
+
+		__overlay__ {
+			status = "ok";
+		};
+	};
+
+	fragment@6 {
+		target = <&pm8916_vadc>;
+
+		__overlay__ {
+
+			batt_therm {
+				qcom,scale-fn-type = <0x13>;
+			};
+		};
+	};
+
+	fragment@7 {
+		target = <&mdss_mdp>;
+
+		__overlay__ {
+
+			mdss_fb2: qcom,mdss_fb_secondary {
+				cell-index = <0x02>;
+				compatible = "qcom,mdss-fb2";
+				phandle = <0x03>;
+
+				qcom,cont-splash-memory {
+					linux,contiguous-region = <&cont_splash_mem2>;
+				};
+			};
+		};
+	};
+
+	fragment@8 {
+		target = <&soc>;
+
+		__overlay__ {
+
+			gpio-flash {
+				compatible = "qcom,leds-gpio-flash";
+				status = "okay";
+				qcom,flash = <&tlmm>, <0x21 0x00>;
+				linux,name = "flash";
+				linux,default-trigger = "flash-trigger";
+			};
+
+			mdss_spi: qcom,mdss_spi {
+				compatible = "qcom,mdss-spi-display";
+				label = "mdss spi panel";
+				qcom,mdss-fb-map = <&mdss_fb2>;
+				qcom,mdss-mdp = <&mdss_mdp>;
+				vdd-supply = <&pm8916_l17>;
+				vddio-supply = <&pm8916_l6>;
+				qcom,dsi-pref-prim-pan = <&spi_st7789v2_qvga_cmd>;
+				pinctrl-names = "mdss_default", "mdss_sleep";
+				pinctrl-0 = <&mdss_spi_active>;
+				pinctrl-1 = <&mdss_spi_suspend>;
+				qcom,platform-te-gpio = <&tlmm>, <0x7c 0x00>;
+				qcom,platform-reset-gpio = <&tlmm>, <0x7d 0x00>;
+				qcom,platform-spi-dc-gpio = <&tlmm>, <0x44 0x00>;
+				qcom,mdss-spi-blk-gpio = <&tlmm>, <0x0c 0x00>;
+				phandle = <0x06>;
+
+				qcom,panel-supply-entries {
+					#address-cells = <0x01>;
+					#size-cells = <0x00>;
+
+					qcom,panel-supply-entry@0 {
+						reg = <0x00>;
+						qcom,supply-name = "vdd";
+						qcom,supply-min-voltage = <0x2b7cd0>;
+						qcom,supply-max-voltage = <0x2b7cd0>;
+						qcom,supply-enable-load = <0x186a0>;
+						qcom,supply-disable-load = <0x64>;
+					};
+
+					qcom,panel-supply-entry@1 {
+						reg = <0x01>;
+						qcom,supply-name = "vddio";
+						qcom,supply-min-voltage = <0x1b7740>;
+						qcom,supply-max-voltage = <0x1b7740>;
+						qcom,supply-enable-load = <0x186a0>;
+						qcom,supply-disable-load = <0x64>;
+					};
+				};
+			};
+
+			gpio_keys {
+				compatible = "gpio-keys";
+				input-name = "gpio-keys";
+				pinctrl-names = "default";
+				pinctrl-0 = <&gpio_key_active>;
+
+				vol_up {
+					label = "volume_up";
+					gpios = <&tlmm>, <0x5b 0x01>;
+					linux,input-type = <0x01>;
+					linux,code = <0x73>;
+					debounce-interval = <0x0f>;
+					linux,can-disable;
+					gpio-key,wakeup;
+				};
+			};
+
+			keyboard_light {
+				compatible = "qcom,leds-gpio-keyboard_light";
+				status = "okay";
+				qcom,keyboard_light = <&tlmm>, <0x82 0x00>;
+				linux,name = "keyboard_light";
+				linux,default-trigger = "keyboard_light-trigger";
+			};
+
+			spi@7af6000 {
+				status = "ok";
+
+				qcom,mdss_spi_client {
+					reg = <0x00>;
+					compatible = "qcom,mdss-spi-client";
+					label = "MDSS SPI BLSP2 QUP2 CLIENT";
+					spi-max-frequency = <0x2faf080>;
+				};
+			};
+
+			fpc1020 {
+				compatible = "fpc,fpc1020";
+				interrupt-parent = <&tlmm>;
+				interrupts = <0x30 0x00>;
+				fpc,gpio_rst = <&tlmm>, <0x7c 0x00>;
+				fpc,gpio_irq = <&tlmm>, <0x30 0x00>;
+				vcc_spi-supply = <&pm8916_l5>;
+				vdd_io-supply = <&pm8916_l5>;
+				vdd_ana-supply = <&pm8916_l5>;
+				fpc,enable-on-boot;
+				pinctrl-names = "fpc1020_reset_reset", "fpc1020_reset_active", "fpc1020_irq_active";
+				pinctrl-0 = <&fpc_reset_low>;
+				pinctrl-1 = <&fpc_reset_high>;
+				pinctrl-2 = <&fpc_int_low>;
+			};
+
+			i2c@78b7000 {
+				status = "ok";
+
+				smtouch@2e {
+					compatible = "chipsemi,chsc_cap_touch";
+					reg = <0x2e>;
+					interrupt-parent = <&tlmm>;
+					interrupts = <0x41 0x02>;
+					vdd-supply = <&pm8916_l17>;
+					vio-supply = <&pm8916_l5>;
+					chipsemi,int-gpio = <&tlmm>, <0x41 0x01>;
+					chipsemi,rst-gpio = <&tlmm>, <0x40 0x01>;
+					pinctrl-names = "pmx_ts_active", "pmx_ts_suspend", "pmx_ts_release";
+					pinctrl-0 = <&ts_int_active>, <&ts_reset_active>;
+					pinctrl-1 = <&ts_int_suspend>, <&ts_reset_suspend>;
+					pinctrl-2 = <&ts_release>;
+				};
+			};
+
+			hall {
+				compatible = "hall-switch";
+				pinctrl-names = "default";
+				pinctrl-0 = <&hall_sensor_int_default>;
+				interrupts = <0x2c 0x2003>;
+				vddio-supply = <&pm8916_l5>;
+				linux,gpio-int = <&tlmm>, <0x2c 0x01>;
+				linux,wakeup;
+				linux,min-uv = <0x192d50>;
+				linux,max-uv = <0x325aa0>;
+			};
+
+			matrix_keypad {
+				compatible = "gpio-matrix-keypad";
+				debounce-delay-ms = <0x03>;
+				col-scan-delay-us = <0x05>;
+				status = "ok";
+				linux,wakeup;
+				col-gpios = <&tlmm>, <0x60 0x01>, <&tlmm>, <0x63 0x01>, <&tlmm>, <0x5a 0x01>, <&tlmm>, <0x59 0x01>, <&tlmm>, <0x81 0x01>;
+				row-gpios = <&tlmm>, <0x7e 0x01>, <&tlmm>, <0x7f 0x01>, <&tlmm>, <0x2d 0x01>, <&tlmm>, <0x61 0x01>, <&tlmm>, <0x3e 0x01>;
+				linux,keymap = <0xa9 0x10004 0x20007 0x3000a 0x4020b 0x1000069 0x1010003 0x1020006 0x1030009 0x104000b 0x20000f8 0x2010002 0x2020005 0x2030008 0x204020a 0x300001c 0x301006a 0x302000e 0x3030067 0x304006c 0x400009e 0x4010244 0x40200ac 0x403020d 0x404020c>;
+			};
+
+			aw8155: aw8155 {
+				compatible = "qcom,aw8155";
+				status = "okay";
+				aw8155,en-gpio = <&tlmm>, <0x26 0x00>;
+				phandle = <0x09>;
+			};
+		};
+	};
+
+	fragment@9 {
+		target = <&sdhc_1>;
+
+		__overlay__ {
+			vdd-supply = <&pm8916_l8>;
+			qcom,vdd-voltage-level = <0x2c4020 0x2c4020>;
+			qcom,vdd-current-level = <0xc8 0x61a80>;
+			vdd-io-supply = <&pm8916_l5>;
+			qcom,vdd-io-always-on;
+			qcom,vdd-io-lpm-sup;
+			qcom,vdd-io-voltage-level = <0x1b7740 0x1b7740>;
+			qcom,vdd-io-current-level = <0xc8 0x4f588>;
+			pinctrl-names = "active", "sleep";
+			pinctrl-0 = <&sdc1_clk_on>, <&sdc1_cmd_on>, <&sdc1_data_on>, <&sdc1_rclk_on>;
+			pinctrl-1 = <&sdc1_clk_off>, <&sdc1_cmd_off>, <&sdc1_data_off>, <&sdc1_rclk_off>;
+			qcom,clk-rates = <0x61a80 0x1312d00 0x17d7840 0x2faf080 0x5f5e100 0xb71b000 0x16e36000>;
+			qcom,nonremovable;
+			qcom,bus-speed-mode = "HS400_1p8v", "HS200_1p8v", "DDR_1p8v";
+			status = "ok";
+		};
+	};
+
+	fragment@10 {
+		target = <&sdhc_2>;
+
+		__overlay__ {
+			vdd-supply = <&pm8916_l11>;
+			qcom,vdd-voltage-level = <0x2d0370 0x2d0370>;
+			qcom,vdd-current-level = <0x3a98 0xc3500>;
+			vdd-io-supply = <&pm8916_l12>;
+			qcom,vdd-io-voltage-level = <0x1b7740 0x2d0370>;
+			qcom,vdd-io-current-level = <0xc8 0x55f0>;
+			pinctrl-names = "active", "sleep";
+			pinctrl-0 = <&sdc2_clk_on>, <&sdc2_cmd_on>, <&sdc2_data_on>, <&sdc2_cd_on>;
+			pinctrl-1 = <&sdc2_clk_off>, <&sdc2_cmd_off>, <&sdc2_data_off>;
+			cd-gpios = <&tlmm>, <0x43 0x00>;
+			qcom,clk-rates = <0x61a80 0x1312d00 0x17d7840 0x2faf080 0x5f5e100 0xbebc200>;
+			qcom,bus-speed-mode = "SDR12", "SDR25", "SDR50", "DDR50", "SDR104";
+			status = "ok";
+		};
+	};
+
+	fragment@11 {
+		target = <&mdss_dsi_active>;
+
+		__overlay__ {
+
+			mux {
+				pins = "gpio60", "gpio24", "gpio95";
+				function = "gpio";
+			};
+
+			config {
+				pins = "gpio60", "gpio24", "gpio95";
+				drive-strength = <0x08>;
+				bias-disable = <0x00>;
+				output-high;
+			};
+		};
+	};
+
+	fragment@12 {
+		target = <&mdss_dsi_suspend>;
+
+		__overlay__ {
+
+			mux {
+				pins = "gpio60", "gpio24", "gpio95";
+				function = "gpio";
+			};
+
+			config {
+				pins = "gpio60", "gpio24", "gpio95";
+				drive-strength = <0x02>;
+				bias-pull-down;
+			};
+		};
+	};
+
+	fragment@13 {
+		target = <&mdss_mdp>;
+
+		__overlay__ {
+
+			dsi_sim_vid: qcom,mdss_dsi_sim_video {
+				qcom,mdss-dsi-panel-name = "Simulator video mode dsi panel";
+				qcom,mdss-dsi-panel-type = "dsi_video_mode";
+				qcom,mdss-dsi-virtual-channel-id = <0x00>;
+				qcom,mdss-dsi-stream = <0x00>;
+				qcom,mdss-dsi-bpp = <0x18>;
+				qcom,mdss-dsi-underflow-color = <0xff>;
+				qcom,mdss-dsi-border-color = <0x00>;
+				qcom,mdss-dsi-panel-hdr-enabled;
+				qcom,mdss-dsi-panel-hdr-color-primaries = <0x38a4 0x3c8c 0x7d00 0x4268 0x3c8c 0x7530 0x1f40 0xbb8>;
+				qcom,mdss-dsi-panel-peak-brightness = <0x401640>;
+				qcom,mdss-dsi-panel-blackness-level = <0xc9e>;
+				qcom,mdss-dsi-traffic-mode = "non_burst_sync_event";
+				qcom,mdss-dsi-bllp-eof-power-mode;
+				qcom,mdss-dsi-bllp-power-mode;
+				qcom,mdss-dsi-lane-0-state;
+				qcom,mdss-dsi-lane-1-state;
+				qcom,mdss-dsi-lane-2-state;
+				qcom,mdss-dsi-lane-3-state;
+				qcom,mdss-dsi-t-clk-post = <0x04>;
+				qcom,mdss-dsi-t-clk-pre = <0x1b>;
+				qcom,mdss-dsi-dma-trigger = "trigger_sw";
+				qcom,mdss-dsi-mdp-trigger = "none";
+				qcom,mdss-dsi-reset-sequence = <0x01 0x00 0x00 0x00 0x01 0x00>;
+				qcom,panel-ack-disabled;
+				phandle = <0x0a>;
+
+				qcom,mdss-dsi-display-timings {
+
+					timing@0 {
+						qcom,mdss-dsi-panel-width = <0x280>;
+						qcom,mdss-dsi-panel-height = <0x1e0>;
+						qcom,mdss-dsi-h-front-porch = <0x08>;
+						qcom,mdss-dsi-h-back-porch = <0x08>;
+						qcom,mdss-dsi-h-pulse-width = <0x08>;
+						qcom,mdss-dsi-h-sync-skew = <0x00>;
+						qcom,mdss-dsi-v-back-porch = <0x06>;
+						qcom,mdss-dsi-v-front-porch = <0x06>;
+						qcom,mdss-dsi-v-pulse-width = <0x02>;
+						qcom,mdss-dsi-h-left-border = <0x00>;
+						qcom,mdss-dsi-h-right-border = <0x00>;
+						qcom,mdss-dsi-v-top-border = <0x00>;
+						qcom,mdss-dsi-v-bottom-border = <0x00>;
+						qcom,mdss-dsi-panel-framerate = <0x3c>;
+						qcom,mdss-dsi-panel-timings = <0x00 0x00 0x00>;
+						qcom,mdss-dsi-on-command = [32 01 00 00 00 00 02 00 00];
+						qcom,mdss-dsi-off-command = [22 01 00 00 00 00 02 00 00];
+						qcom,mdss-dsi-on-command-state = "dsi_lp_mode";
+						qcom,mdss-dsi-off-command-state = "dsi_lp_mode";
+						qcom,mdss-dsi-h-sync-pulse = <0x00>;
+					};
+				};
+			};
+		};
+	};
+
+	fragment@14 {
+		target = <&mdss_mdp>;
+
+		__overlay__ {
+
+			dsi_sim_cmd: qcom,mdss_dsi_sim_cmd {
+				qcom,mdss-dsi-panel-name = "Simulator cmd mode dsi panel";
+				qcom,mdss-dsi-panel-type = "dsi_cmd_mode";
+				qcom,mdss-dsi-virtual-channel-id = <0x00>;
+				qcom,mdss-dsi-stream = <0x00>;
+				qcom,mdss-dsi-bpp = <0x18>;
+				qcom,mdss-dsi-color-order = "rgb_swap_rgb";
+				qcom,mdss-dsi-underflow-color = <0xff>;
+				qcom,mdss-dsi-border-color = <0x00>;
+				qcom,mdss-dsi-traffic-mode = "non_burst_sync_event";
+				qcom,mdss-dsi-bllp-eof-power-mode;
+				qcom,mdss-dsi-bllp-power-mode;
+				qcom,mdss-dsi-lane-0-state;
+				qcom,mdss-dsi-lane-1-state;
+				qcom,mdss-dsi-lane-2-state;
+				qcom,mdss-dsi-lane-3-state;
+				qcom,mdss-dsi-reset-sequence = <0x01 0x0a 0x00 0x0a 0x01 0x0a>;
+				qcom,mdss-dsi-t-clk-post = <0x03>;
+				qcom,mdss-dsi-t-clk-pre = <0x27>;
+				qcom,mdss-dsi-bl-max-level = <0xfff>;
+				qcom,mdss-dsi-dma-trigger = "trigger_sw";
+				qcom,mdss-dsi-mdp-trigger = "none";
+				qcom,mdss-dsi-te-pin-select = <0x01>;
+				qcom,mdss-dsi-wr-mem-start = <0x2c>;
+				qcom,mdss-dsi-wr-mem-continue = <0x3c>;
+				qcom,mdss-dsi-te-dcs-command = <0x01>;
+				qcom,mdss-dsi-te-check-enable;
+				qcom,mdss-dsi-te-using-wd;
+				qcom,mdss-dsi-te-using-te-pin;
+				qcom,mdss-dsi-panel-hdr-enabled;
+				qcom,ulps-enabled;
+				qcom,mdss-dsi-panel-hdr-color-primaries = <0x38a4 0x3c8c 0x7d00 0x4268 0x3c8c 0x7530 0x1f40 0xbb8>;
+				qcom,mdss-dsi-panel-peak-brightness = <0x401640>;
+				qcom,mdss-dsi-panel-blackness-level = <0xc9e>;
+				qcom,panel-ack-disabled;
+				phandle = <0x0b>;
+
+				qcom,mdss-dsi-display-timings {
+
+					timing@0 {
+						qcom,mdss-dsi-panel-width = <0x5a0>;
+						qcom,mdss-dsi-panel-height = <0xa00>;
+						qcom,mdss-dsi-h-front-porch = <0x78>;
+						qcom,mdss-dsi-h-back-porch = <0x64>;
+						qcom,mdss-dsi-h-pulse-width = <0x28>;
+						qcom,mdss-dsi-h-sync-skew = <0x00>;
+						qcom,mdss-dsi-v-back-porch = <0x64>;
+						qcom,mdss-dsi-v-front-porch = <0x64>;
+						qcom,mdss-dsi-v-pulse-width = <0x28>;
+						qcom,mdss-dsi-h-left-border = <0x00>;
+						qcom,mdss-dsi-h-right-border = <0x00>;
+						qcom,mdss-dsi-v-top-border = <0x00>;
+						qcom,mdss-dsi-v-bottom-border = <0x00>;
+						qcom,mdss-dsi-panel-framerate = <0x3c>;
+						qcom,mdss-dsi-panel-timings = <0x210909 0x24230808 0x8030400>;
+						qcom,mdss-dsi-on-command = <0x29010000 0x2b0 0x3050100 0xa0001 0x150100 0xa0002 0x3a773901 0xa00 0x52a0000 0x4ff3901 0xa00 0x52b0000 0x59f1501 0xa00 0x2350039 0x100000a 0x34400 0x150100 0xa0002 0x51ff1501 0xa00 0x2532415 0x100000a 0x25500 0x5010000 0x78000111 0x5010000 0x10000129>;
+						qcom,mdss-dsi-on-command-state = "dsi_lp_mode";
+						qcom,mdss-dsi-off-command = [05 01 00 00 32 00 02 28 00 05 01 00 00 78 00 02 10 00];
+						qcom,mdss-dsi-off-command-state = "dsi_hs_mode";
+						qcom,compression-mode = "dsc";
+						qcom,mdss-dsc-slice-height = <0x28>;
+						qcom,mdss-dsc-slice-width = <0x2d0>;
+						qcom,mdss-dsc-slice-per-pkt = <0x01>;
+						qcom,mdss-dsc-bit-per-component = <0x08>;
+						qcom,mdss-dsc-bit-per-pixel = <0x08>;
+						qcom,mdss-dsc-block-prediction-enable;
+					};
+
+					timing@1 {
+						qcom,mdss-dsi-panel-width = <0x438>;
+						qcom,mdss-dsi-panel-height = <0x780>;
+						qcom,mdss-dsi-h-front-porch = <0x78>;
+						qcom,mdss-dsi-h-back-porch = <0x1cc>;
+						qcom,mdss-dsi-h-pulse-width = <0x28>;
+						qcom,mdss-dsi-h-sync-skew = <0x00>;
+						qcom,mdss-dsi-v-back-porch = <0x64>;
+						qcom,mdss-dsi-v-front-porch = <0x2e4>;
+						qcom,mdss-dsi-v-pulse-width = <0x28>;
+						qcom,mdss-dsi-h-left-border = <0x00>;
+						qcom,mdss-dsi-h-right-border = <0x00>;
+						qcom,mdss-dsi-v-top-border = <0x00>;
+						qcom,mdss-dsi-v-bottom-border = <0x00>;
+						qcom,mdss-dsi-panel-framerate = <0x3c>;
+						qcom,mdss-dsi-panel-timings = <0x210909 0x24230808 0x8030400>;
+						qcom,mdss-dsi-on-command = <0x29010000 0x2b0 0x3050100 0xa0001 0x150100 0xa0002 0x3a773901 0xa00 0x52a0000 0x4ff3901 0xa00 0x52b0000 0x59f1501 0xa00 0x2350039 0x100000a 0x34400 0x150100 0xa0002 0x51ff1501 0xa00 0x2532415 0x100000a 0x25500 0x5010000 0x78000111 0x5010000 0x10000129>;
+						qcom,mdss-dsi-on-command-state = "dsi_lp_mode";
+						qcom,mdss-dsi-off-command = [05 01 00 00 32 00 02 28 00 05 01 00 00 78 00 02 10 00];
+						qcom,mdss-dsi-off-command-state = "dsi_hs_mode";
+						qcom,compression-mode = "dsc";
+						qcom,mdss-dsc-slice-height = <0x28>;
+						qcom,mdss-dsc-slice-width = <0x21c>;
+						qcom,mdss-dsc-slice-per-pkt = <0x01>;
+						qcom,mdss-dsc-bit-per-component = <0x08>;
+						qcom,mdss-dsc-bit-per-pixel = <0x08>;
+						qcom,mdss-dsc-block-prediction-enable;
+					};
+
+					timing@2 {
+						qcom,mdss-dsi-panel-width = <0x2d0>;
+						qcom,mdss-dsi-panel-height = <0x500>;
+						qcom,mdss-dsi-h-front-porch = <0x64>;
+						qcom,mdss-dsi-h-back-porch = <0x348>;
+						qcom,mdss-dsi-h-pulse-width = <0x28>;
+						qcom,mdss-dsi-h-sync-skew = <0x00>;
+						qcom,mdss-dsi-v-back-porch = <0x64>;
+						qcom,mdss-dsi-v-front-porch = <0x564>;
+						qcom,mdss-dsi-v-pulse-width = <0x28>;
+						qcom,mdss-dsi-h-left-border = <0x00>;
+						qcom,mdss-dsi-h-right-border = <0x00>;
+						qcom,mdss-dsi-v-top-border = <0x00>;
+						qcom,mdss-dsi-v-bottom-border = <0x00>;
+						qcom,mdss-dsi-panel-framerate = <0x3c>;
+						qcom,mdss-dsi-panel-timings = <0x210909 0x24230808 0x8030400>;
+						qcom,mdss-dsi-on-command = <0x29010000 0x2b0 0x3050100 0xa0001 0x150100 0xa0002 0x3a773901 0xa00 0x52a0000 0x4ff3901 0xa00 0x52b0000 0x59f1501 0xa00 0x2350039 0x100000a 0x34400 0x150100 0xa0002 0x51ff1501 0xa00 0x2532415 0x100000a 0x25500 0x5010000 0x78000111 0x5010000 0x10000129>;
+						qcom,mdss-dsi-on-command-state = "dsi_lp_mode";
+						qcom,mdss-dsi-off-command = [05 01 00 00 32 00 02 28 00 05 01 00 00 78 00 02 10 00];
+						qcom,mdss-dsi-off-command-state = "dsi_hs_mode";
+						qcom,compression-mode = "dsc";
+						qcom,mdss-dsc-slice-height = <0x28>;
+						qcom,mdss-dsc-slice-width = <0x168>;
+						qcom,mdss-dsc-slice-per-pkt = <0x01>;
+						qcom,mdss-dsc-bit-per-component = <0x08>;
+						qcom,mdss-dsc-bit-per-pixel = <0x08>;
+						qcom,mdss-dsc-block-prediction-enable;
+					};
+				};
+			};
+		};
+	};
+
+	fragment@15 {
+		target = <&mdss_mdp>;
+
+		__overlay__ {
+
+			dsi_adv7533_1080p: qcom,mdss_dsi_adv7533_1080p {
+				label = "adv7533 1080p video mode dsi panel";
+				qcom,mdss-dsi-panel-name = "dsi_adv7533_1080p";
+				qcom,mdss-dsi-panel-controller = <&mdss_dsi0>;
+				qcom,mdss-dsi-panel-type = "dsi_video_mode";
+				qcom,mdss-dsi-panel-destination = "display_1";
+				qcom,mdss-dsi-panel-framerate = <0x3c>;
+				qcom,mdss-dsi-virtual-channel-id = <0x00>;
+				qcom,mdss-dsi-stream = <0x00>;
+				qcom,mdss-dsi-panel-width = <0x780>;
+				qcom,mdss-dsi-panel-height = <0x438>;
+				qcom,mdss-dsi-h-front-porch = <0x58>;
+				qcom,mdss-dsi-h-back-porch = <0x94>;
+				qcom,mdss-dsi-h-pulse-width = <0x2c>;
+				qcom,mdss-dsi-h-sync-skew = <0x00>;
+				qcom,mdss-dsi-v-back-porch = <0x24>;
+				qcom,mdss-dsi-v-front-porch = <0x04>;
+				qcom,mdss-dsi-v-pulse-width = <0x05>;
+				qcom,mdss-dsi-h-left-border = <0x00>;
+				qcom,mdss-dsi-h-right-border = <0x00>;
+				qcom,mdss-dsi-v-top-border = <0x00>;
+				qcom,mdss-dsi-v-bottom-border = <0x00>;
+				qcom,mdss-dsi-bpp = <0x18>;
+				qcom,mdss-dsi-underflow-color = <0xff>;
+				qcom,mdss-dsi-border-color = <0x00>;
+				qcom,mdss-dsi-on-command = [05 01 00 00 c8 00 02 11 00 05 01 00 00 0a 00 02 29 00];
+				qcom,mdss-dsi-off-command = [05 01 00 00 00 00 02 28 00 05 01 00 00 00 00 02 10 00];
+				qcom,mdss-dsi-on-command-state = "dsi_lp_mode";
+				qcom,mdss-dsi-off-command-state = "dsi_hs_mode";
+				qcom,mdss-dsi-h-sync-pulse = <0x01>;
+				qcom,mdss-dsi-traffic-mode = "non_burst_sync_pulse";
+				qcom,mdss-dsi-bllp-eof-power-mode;
+				qcom,mdss-dsi-bllp-power-mode;
+				qcom,mdss-dsi-lane-0-state;
+				qcom,mdss-dsi-lane-1-state;
+				qcom,mdss-dsi-lane-2-state;
+				qcom,mdss-dsi-lane-3-state;
+				qcom,mdss-dsi-panel-timings = <0xe6382600 0x686c2a3a 0x2c030400>;
+				qcom,mdss-dsi-t-clk-post = <0x02>;
+				qcom,mdss-dsi-t-clk-pre = <0x2b>;
+				qcom,mdss-dsi-bl-min-level = <0x01>;
+				qcom,mdss-dsi-bl-max-level = <0xfff>;
+				qcom,mdss-dsi-dma-trigger = "trigger_sw";
+				qcom,mdss-dsi-mdp-trigger = "none";
+				qcom,mdss-dsi-reset-sequence = <0x01 0x14 0x00 0x01 0x01 0x14>;
+				qcom,mdss-pan-physical-width-dimension = <0xa0>;
+				qcom,mdss-pan-physical-height-dimension = <0x5a>;
+				qcom,mdss-dsi-force-clock-lane-hs;
+				qcom,mdss-dsi-always-on;
+				qcom,mdss-dsi-panel-timings-phy-v2 = <0x1d1a0305 0x10304a0 0x1d1a0305 0x10304a0 0x1d1a0305 0x10304a0 0x1d1a0305 0x10304a0 0x1d1a0305 0x10304a0>;
+				qcom,dba-panel;
+				qcom,bridge-name = "adv7533";
+				phandle = <0x0c>;
+			};
+		};
+	};
+
+	fragment@16 {
+		target = <&mdss_mdp>;
+
+		__overlay__ {
+
+			dsi_adv7533_720p: qcom,mdss_dsi_adv7533_720p {
+				label = "adv7533 720p video mode dsi panel";
+				qcom,mdss-dsi-panel-name = "dsi_adv7533_720p";
+				qcom,mdss-dsi-panel-controller = <&mdss_dsi0>;
+				qcom,mdss-dsi-panel-type = "dsi_video_mode";
+				qcom,mdss-dsi-panel-destination = "display_1";
+				qcom,mdss-dsi-panel-framerate = <0x3c>;
+				qcom,mdss-dsi-virtual-channel-id = <0x00>;
+				qcom,mdss-dsi-stream = <0x00>;
+				qcom,mdss-dsi-panel-width = <0x500>;
+				qcom,mdss-dsi-panel-height = <0x2d0>;
+				qcom,mdss-dsi-h-front-porch = <0x6e>;
+				qcom,mdss-dsi-h-back-porch = <0xdc>;
+				qcom,mdss-dsi-h-pulse-width = <0x28>;
+				qcom,mdss-dsi-h-sync-skew = <0x00>;
+				qcom,mdss-dsi-v-back-porch = <0x14>;
+				qcom,mdss-dsi-v-front-porch = <0x05>;
+				qcom,mdss-dsi-v-pulse-width = <0x05>;
+				qcom,mdss-dsi-h-left-border = <0x00>;
+				qcom,mdss-dsi-h-right-border = <0x00>;
+				qcom,mdss-dsi-v-top-border = <0x00>;
+				qcom,mdss-dsi-v-bottom-border = <0x00>;
+				qcom,mdss-dsi-bpp = <0x18>;
+				qcom,mdss-dsi-underflow-color = <0xff>;
+				qcom,mdss-dsi-border-color = <0x00>;
+				qcom,mdss-dsi-on-command = [05 01 00 00 c8 00 02 11 00 05 01 00 00 0a 00 02 29 00];
+				qcom,mdss-dsi-off-command = [05 01 00 00 00 00 02 28 00 05 01 00 00 00 00 02 10 00];
+				qcom,mdss-dsi-on-command-state = "dsi_lp_mode";
+				qcom,mdss-dsi-off-command-state = "dsi_hs_mode";
+				qcom,mdss-dsi-h-sync-pulse = <0x01>;
+				qcom,mdss-dsi-traffic-mode = "non_burst_sync_pulse";
+				qcom,mdss-dsi-bllp-eof-power-mode;
+				qcom,mdss-dsi-bllp-power-mode;
+				qcom,mdss-dsi-lane-0-state;
+				qcom,mdss-dsi-lane-1-state;
+				qcom,mdss-dsi-lane-2-state;
+				qcom,mdss-dsi-panel-timings = <0xa4241800 0x4e521c28 0x1c030400>;
+				qcom,mdss-dsi-t-clk-post = <0x03>;
+				qcom,mdss-dsi-t-clk-pre = <0x20>;
+				qcom,mdss-dsi-bl-min-level = <0x01>;
+				qcom,mdss-dsi-bl-max-level = <0xfff>;
+				qcom,mdss-dsi-dma-trigger = "trigger_sw";
+				qcom,mdss-dsi-mdp-trigger = "none";
+				qcom,mdss-dsi-reset-sequence = <0x01 0x14 0x00 0x01 0x01 0x14>;
+				qcom,mdss-pan-physical-width-dimension = <0xa0>;
+				qcom,mdss-pan-physical-height-dimension = <0x5a>;
+				qcom,mdss-dsi-force-clock-lane-hs;
+				qcom,mdss-dsi-always-on;
+				qcom,mdss-dsi-panel-timings-phy-v2 = <0x1c190203 0x10304a0 0x1c190203 0x10304a0 0x1c190203 0x10304a0 0x1c190203 0x10304a0 0x1c080203 0x10304a0>;
+				qcom,dba-panel;
+				qcom,bridge-name = "adv7533";
+				phandle = <0x0d>;
+			};
+		};
+	};
+
+	fragment@17 {
+		target = <&mdss_mdp>;
+
+		__overlay__ {
+
+			dsi_hx8399c_truly_vid: qcom,mdss_dsi_hx8399c_truly_video {
+				qcom,mdss-dsi-panel-name = "hx8399c video mode dsi truly panel";
+				qcom,mdss-dsi-panel-type = "dsi_video_mode";
+				qcom,mdss-dsi-panel-framerate = <0x3c>;
+				qcom,mdss-dsi-virtual-channel-id = <0x00>;
+				qcom,mdss-dsi-stream = <0x00>;
+				qcom,mdss-dsi-panel-width = <0x438>;
+				qcom,mdss-dsi-panel-height = <0x870>;
+				qcom,mdss-dsi-h-front-porch = <0x2a>;
+				qcom,mdss-dsi-h-back-porch = <0x2a>;
+				qcom,mdss-dsi-h-pulse-width = <0x0a>;
+				qcom,mdss-dsi-h-sync-skew = <0x00>;
+				qcom,mdss-dsi-v-back-porch = <0x0f>;
+				qcom,mdss-dsi-v-front-porch = <0x0a>;
+				qcom,mdss-dsi-v-pulse-width = <0x03>;
+				qcom,mdss-dsi-h-left-border = <0x00>;
+				qcom,mdss-dsi-h-right-border = <0x00>;
+				qcom,mdss-dsi-v-top-border = <0x00>;
+				qcom,mdss-dsi-v-bottom-border = <0x00>;
+				qcom,mdss-pan-physical-width-dimension = <0x41>;
+				qcom,mdss-pan-physical-height-dimension = <0x81>;
+				qcom,mdss-dsi-bpp = <0x18>;
+				qcom,mdss-dsi-color-order = "rgb_swap_rgb";
+				qcom,mdss-dsi-underflow-color = <0xff>;
+				qcom,mdss-dsi-border-color = <0x00>;
+				qcom,mdss-dsi-on-command = [39 01 00 00 00 00 04 b9 ff 83 99 39 01 00 00 00 00 02 d2 88 39 01 00 00 00 00 0c b1 02 04 72 92 01 32 aa 11 11 52 57 39 01 00 00 00 00 10 b2 00 80 80 cc 05 07 5a 11 10 10 00 1e 70 03 d4 39 01 00 00 00 00 2d b4 00 ff 59 59 01 ab 00 00 09 00 03 05 00 28 03 0b 0d 21 03 02 00 0c a3 80 59 59 02 ab 00 00 09 00 03 05 00 28 03 0b 0d 02 00 0c a3 01 39 01 00 00 05 00 22 d3 00 0c 03 03 00 00 10 10 00 00 03 00 03 00 08 78 08 78 00 00 00 00 00 24 02 05 05 03 00 00 00 05 40 39 01 00 00 05 00 21 d5 20 20 19 19 18 18 02 03 00 01 24 24 18 18 18 18 24 24 00 00 00 00 00 00 00 00 2f 2f 30 30 31 31 39 01 00 00 05 00 21 d6 24 24 18 18 19 19 01 00 03 02 24 24 18 18 18 18 20 20 40 40 40 40 40 40 40 40 2f 2f 30 30 31 31 39 01 00 00 00 00 02 bd 00 39 01 00 00 00 00 11 d8 aa aa aa aa aa aa aa aa aa ba aa aa aa ba aa aa 39 01 00 00 00 00 02 bd 01 39 01 00 00 00 00 11 d8 00 00 00 00 00 00 00 00 82 ea aa aa 82 ea aa aa 39 01 00 00 00 00 02 bd 02 39 01 00 00 00 00 09 d8 ff ff c0 3f ff ff c0 3f 39 01 00 00 00 00 02 bd 00 39 01 00 00 05 00 37 e0 01 21 31 2d 66 6f 7b 75 7a 81 86 89 8c 90 95 97 9a a1 a2 aa 9e ad b0 5b 57 63 7a 01 21 31 2d 66 6f 7b 75 7a 81 86 89 8c 90 95 97 9a a1 a2 aa 9e ad b0 5b 57 63 7a 39 01 00 00 00 00 03 b6 7e 7e 39 01 00 00 00 00 02 cc 08 05 01 00 00 96 00 02 11 00 05 01 00 00 32 00 02 29 00];
+				qcom,mdss-dsi-off-command = [05 01 00 00 32 00 02 28 00 05 01 00 00 96 00 02 10 00];
+				qcom,mdss-dsi-on-command-state = "dsi_lp_mode";
+				qcom,mdss-dsi-off-command-state = "dsi_hs_mode";
+				qcom,mdss-dsi-h-sync-pulse = <0x00>;
+				qcom,mdss-dsi-traffic-mode = "non_burst_sync_event";
+				qcom,mdss-dsi-lane-map = "lane_map_0123";
+				qcom,mdss-dsi-bllp-eof-power-mode;
+				qcom,mdss-dsi-bllp-power-mode;
+				qcom,mdss-dsi-tx-eot-append;
+				qcom,mdss-dsi-lane-0-state;
+				qcom,mdss-dsi-lane-1-state;
+				qcom,mdss-dsi-lane-2-state;
+				qcom,mdss-dsi-lane-3-state;
+				qcom,mdss-dsi-t-clk-post = <0x0e>;
+				qcom,mdss-dsi-t-clk-pre = <0x31>;
+				qcom,mdss-dsi-dma-trigger = "trigger_sw";
+				qcom,mdss-dsi-mdp-trigger = "none";
+				qcom,mdss-dsi-lp11-init;
+				qcom,mdss-dsi-reset-sequence = <0x01 0x0a 0x00 0x0a 0x01 0x0a>;
+				phandle = <0x0e>;
+			};
+		};
+	};
+
+	fragment@18 {
+		target = <&mdss_mdp>;
+
+		__overlay__ {
+
+			dsi_hx8399c_hd_vid: qcom,mdss_dsi_hx8399c_hd_video {
+				qcom,mdss-dsi-panel-name = "hx8399c video mode dsi hd panel";
+				qcom,mdss-dsi-panel-type = "dsi_video_mode";
+				qcom,mdss-dsi-panel-framerate = <0x3c>;
+				qcom,mdss-dsi-virtual-channel-id = <0x00>;
+				qcom,mdss-dsi-stream = <0x00>;
+				qcom,mdss-dsi-panel-width = <0x2d0>;
+				qcom,mdss-dsi-panel-height = <0x5a0>;
+				qcom,mdss-dsi-h-front-porch = <0x30>;
+				qcom,mdss-dsi-h-back-porch = <0x30>;
+				qcom,mdss-dsi-h-pulse-width = <0x10>;
+				qcom,mdss-dsi-h-sync-skew = <0x00>;
+				qcom,mdss-dsi-v-back-porch = <0x28>;
+				qcom,mdss-dsi-v-front-porch = <0x24>;
+				qcom,mdss-dsi-v-pulse-width = <0x04>;
+				qcom,mdss-dsi-h-left-border = <0x00>;
+				qcom,mdss-dsi-h-right-border = <0x00>;
+				qcom,mdss-dsi-v-top-border = <0x00>;
+				qcom,mdss-dsi-v-bottom-border = <0x00>;
+				qcom,mdss-dsi-bpp = <0x18>;
+				qcom,mdss-dsi-color-order = "rgb_swap_rgb";
+				qcom,mdss-dsi-underflow-color = <0xff>;
+				qcom,mdss-dsi-border-color = <0x00>;
+				qcom,mdss-dsi-on-command = <0x39010000 0x4b9 0xff839939 0x1000000 0x2d288 0x39010000 0xcb1 0x2047292 0x132aa11 0x11525739 0x1000000 0x10b200 0x8080cc05 0x75a1110 0x10001e70 0x3d43901 0x00 0x2db400ff 0x595901ab 0x900 0x3050028 0x30b0d21 0x302000c 0xa3805959 0x2ab0000 0x9000305 0x28030b 0xd02000c 0xa3013901 0x500 0x22d3000c 0x3030000 0x10100000 0x3000300 0x8780878 0x00 0x240205 0x5030000 0x54039 0x1000005 0x21d520 0x20191918 0x18020300 0x1242418 0x18181824 0x24000000 0x00 0x2f2f30 0x30313139 0x1000005 0x21d624 0x24181819 0x19010003 0x2242418 0x18181820 0x20404040 0x40404040 0x402f2f30 0x30313139 0x1000000 0x2bd00 0x39010000 0x11d8 0xaaaaaaaa 0xaaaaaaaa 0xaabaaaaa 0xaabaaaaa 0x39010000 0x2bd 0x1390100 0x11 0xd8000000 0x00 0x82eaaa 0xaa82eaaa 0xaa390100 0x02 0xbd023901 0x00 0x9d8ffff 0xc03fffff 0xc03f3901 0x00 0x2bd0039 0x1000005 0x37e001 0x21312d66 0x6f7b757a 0x8186898c 0x9095979a 0xa1a2aa9e 0xadb05b57 0x637a0121 0x312d666f 0x7b757a81 0x86898c90 0x95979aa1 0xa2aa9ead 0xb05b5763 0x7a390100 0x03 0xb67e7e39 0x1000000 0x2cc08 0x39010000 0x235 0x390100 0x02 0xdd030501 0x9600 0x2110005 0x1000014 0x22900>;
+				qcom,mdss-dsi-off-command = [05 01 00 00 14 00 02 28 00 05 01 00 00 78 00 02 10 00];
+				qcom,mdss-dsi-on-command-state = "dsi_lp_mode";
+				qcom,mdss-dsi-off-command-state = "dsi_hs_mode";
+				qcom,mdss-dsi-h-sync-pulse = <0x00>;
+				qcom,mdss-dsi-traffic-mode = "non_burst_sync_event";
+				qcom,mdss-dsi-lane-map = "lane_map_0123";
+				qcom,mdss-dsi-bllp-eof-power-mode;
+				qcom,mdss-dsi-bllp-power-mode;
+				qcom,mdss-dsi-tx-eot-append;
+				qcom,mdss-dsi-lane-0-state;
+				qcom,mdss-dsi-lane-1-state;
+				qcom,mdss-dsi-lane-2-state;
+				qcom,mdss-dsi-lane-3-state;
+				qcom,mdss-dsi-panel-timings = <0xe71c1200 0x42421820 0x17030400>;
+				qcom,mdss-dsi-t-clk-post = <0x0a>;
+				qcom,mdss-dsi-t-clk-pre = <0x1d>;
+				qcom,mdss-dsi-dma-trigger = "trigger_sw";
+				qcom,mdss-dsi-mdp-trigger = "none";
+				qcom,mdss-dsi-lp11-init;
+				qcom,mdss-dsi-reset-sequence = <0x01 0x0a 0x00 0x0a 0x01 0x0a>;
+				qcom,panel-supply-entries = <&dsi_panel_pwr_supply>;
+				qcom,mdss-dsi-bl-pmic-control-type = "bl_ctrl_pwm";
+				qcom,mdss-dsi-bl-pmic-pwm-frequency = <0x64>;
+				qcom,mdss-dsi-bl-pmic-bank-select = <0x00>;
+				qcom,mdss-dsi-pwm-gpio = <&pm8916_mpps>, <0x04 0x00>;
+				qcom,esd-check-enabled;
+				qcom,mdss-dsi-panel-status-check-mode = "reg_read";
+				qcom,mdss-dsi-panel-status-command = <0x6010001 0x10a>;
+				qcom,mdss-dsi-panel-status-command-state = "dsi_lp_mode";
+				qcom,mdss-dsi-panel-status-value = <0x9d 0x9d 0x9d 0x9d>;
+				qcom,mdss-dsi-panel-on-check-value = <0x9d 0x9d 0x9d 0x9d>;
+				qcom,mdss-dsi-panel-status-read-length = <0x04>;
+				qcom,mdss-dsi-panel-max-error-count = <0x03>;
+				qcom,mdss-dsi-min-refresh-rate = <0x30>;
+				qcom,mdss-dsi-max-refresh-rate = <0x3c>;
+				qcom,mdss-dsi-pan-enable-dynamic-fps;
+				qcom,mdss-dsi-pan-fps-update = "dfps_immediate_porch_mode_vfp";
+				phandle = <0x0f>;
+			};
+		};
+	};
+
+	fragment@19 {
+		target = <&mdss_mdp>;
+
+		__overlay__ {
+
+			dsi_edo_rm67162_qvga_cmd: qcom,mdss_dsi_edo_rm67162_qvga_cmd {
+				qcom,mdss-dsi-panel-name = "rm67162 qvga cmd mode dsi panel";
+				qcom,mdss-dsi-panel-controller = <&mdss_dsi0>;
+				qcom,mdss-dsi-panel-type = "dsi_cmd_mode";
+				qcom,mdss-dsi-panel-destination = "display_1";
+				qcom,mdss-dsi-panel-framerate = <0x3c>;
+				qcom,mdss-dsi-virtual-channel-id = <0x00>;
+				qcom,mdss-dsi-stream = <0x00>;
+				qcom,mdss-dsi-panel-width = <0x140>;
+				qcom,mdss-dsi-panel-height = <0x168>;
+				qcom,mdss-dsi-h-front-porch = <0x8c>;
+				qcom,mdss-dsi-h-back-porch = <0xa4>;
+				qcom,mdss-dsi-h-pulse-width = <0x08>;
+				qcom,mdss-dsi-h-sync-skew = <0x00>;
+				qcom,mdss-dsi-v-back-porch = <0x01>;
+				qcom,mdss-dsi-v-front-porch = <0x06>;
+				qcom,mdss-dsi-v-pulse-width = <0x01>;
+				qcom,mdss-dsi-h-left-border = <0x00>;
+				qcom,mdss-dsi-h-right-border = <0x00>;
+				qcom,mdss-dsi-v-top-border = <0x00>;
+				qcom,mdss-dsi-v-bottom-border = <0x00>;
+				qcom,mdss-dsi-bpp = <0x18>;
+				qcom,mdss-dsi-color-order = "rgb_swap_rgb";
+				qcom,mdss-dsi-underflow-color = <0xff>;
+				qcom,mdss-dsi-border-color = <0x00>;
+				qcom,mdss-dsi-pixel-packing = "tight";
+				qcom,mdss-dsi-pixel-alignment = <0x00>;
+				qcom,mdss-dsi-on-command = [29 01 00 00 00 00 02 fe 0a 29 01 00 00 00 00 02 29 90 29 01 00 00 00 00 02 fe 05 29 01 00 00 00 00 02 05 00 29 01 00 00 00 00 02 fe 00 29 01 00 00 00 00 02 35 00 29 01 00 00 00 00 02 51 80 29 01 00 00 00 00 02 53 20 29 01 00 00 78 00 02 11 00 29 01 00 00 05 00 02 29 00];
+				qcom,mdss-dsi-off-command = <0x5010000 0x5000251 0x50100 0x140002 0x28000501 0x7800 0x2100005 0x1000014 0x24f01>;
+				qcom,mdss-dsi-on-command-state = "dsi_lp_mode";
+				qcom,mdss-dsi-off-command-state = "dsi_hs_mode";
+				qcom,mdss-dsi-idle-on-command = [15 01 00 00 00 00 02 fe 00 05 01 00 00 00 00 01 39];
+				qcom,mdss-dsi-idle-off-command = <0x5010000 0x138>;
+				qcom,mdss-dsi-idle-on-command-state = "dsi_hs_mode";
+				qcom,mdss-dsi-idle-off-command-state = "dsi_lp_mode";
+				qcom,mdss-dsi-h-sync-pulse = <0x01>;
+				qcom,mdss-dsi-traffic-mode = "burst_mode";
+				qcom,mdss-dsi-lane-map = "lane_map_0123";
+				qcom,mdss-dsi-bllp-eof-power-mode;
+				qcom,mdss-dsi-bllp-power-mode;
+				qcom,mdss-dsi-lane-0-state;
+				qcom,mdss-dsi-te-pin-select = <0x01>;
+				qcom,mdss-dsi-te-v-sync-rd-ptr-irq-line = <0x2c>;
+				qcom,mdss-dsi-te-dcs-command = <0x01>;
+				qcom,mdss-dsi-te-check-enable;
+				qcom,mdss-dsi-te-using-te-pin;
+				qcom,mdss-dsi-panel-timings = <0x7d251d00 0x37332227 0x1e030400>;
+				qcom,mdss-dsi-t-clk-post = <0x09>;
+				qcom,mdss-dsi-t-clk-pre = <0x2c>;
+				qcom,mdss-dsi-bl-min-level = <0x01>;
+				qcom,mdss-dsi-bl-max-level = <0xff>;
+				qcom,mdss-dsi-dma-trigger = "trigger_sw";
+				qcom,mdss-dsi-mdp-trigger = "none";
+				qcom,mdss-dsi-bl-pmic-control-type = "bl_ctrl_wled";
+				qcom,mdss-dsi-reset-sequence = <0x01 0x01 0x00 0x0c 0x01 0x0c>;
+				phandle = <0x10>;
+			};
+		};
+	};
+
+	fragment@20 {
+		target = <&mdss_mdp>;
+
+		__overlay__ {
+
+			spi_st7789v2_qvga_cmd: qcom,mdss_spi_st7789v2_qvga_cmd {
+				qcom,mdss-spi-panel-name = "st7789v2 qvga command mode spi panel";
+				qcom,mdss-spi-panel-destination = "display_1";
+				qcom,mdss-spi-panel-controller = <&mdss_spi>;
+				qcom,mdss-spi-panel-framerate = <0x1b>;
+				qcom,mdss-spi-panel-width = <0x80>;
+				qcom,mdss-spi-panel-height = <0x80>;
+				qcom,mdss-spi-h-front-porch = <0x4f>;
+				qcom,mdss-spi-h-back-porch = <0x3b>;
+				qcom,mdss-spi-h-pulse-width = <0x3c>;
+				qcom,mdss-spi-v-back-porch = <0x0a>;
+				qcom,mdss-spi-v-front-porch = <0x07>;
+				qcom,mdss-spi-v-pulse-width = <0x02>;
+				qcom,mdss-spi-h-left-border = <0x00>;
+				qcom,mdss-spi-h-right-border = <0x00>;
+				qcom,mdss-spi-v-top-border = <0x00>;
+				qcom,mdss-spi-v-bottom-border = <0x00>;
+				qcom,mdss-spi-bpp = <0x10>;
+				qcom,mdss-spi-on-command = [32 01 01 c6 01 11 00 05 2a 00 02 00 81 00 05 2b 00 03 00 82 00 04 b1 05 3a 3a 00 04 b2 05 3a 3a 00 07 b3 05 3a 3a 05 3a 3a 00 02 b4 03 00 04 c0 62 02 04 00 02 c1 c0 00 03 c2 0d 00 00 03 c3 8d 6a 00 03 c4 8d ee 00 02 c5 12 00 11 e0 03 1b 12 11 3f 3a 32 34 2f 2b 30 3a 00 01 02 05 00 11 e1 03 1b 12 11 32 2f 2a 2f 2e 2c 35 3f 00 00 01 05 00 02 fc 8c 00 02 36 cc 00 02 3a 05 32 01 29 00 01 2c 00 01 2c];
+				qcom,mdss-spi-off-command = [20 01 28 20 01 10];
+				qcom,mdss-spi-bl-min-level = <0x01>;
+				qcom,mdss-spi-bl-max-level = <0xff>;
+				qcom,mdss-spi-bl-pmic-control-type = "bl_gpio_pulse";
+				qcom,mdss-spi-reset-sequence = <0x01 0x0a 0x00 0x14 0x01 0x78>;
+				qcom,cont-splash-enabled;
+				phandle = <0x04>;
+			};
+		};
+	};
+
+	fragment@21 {
+		target = <&mdss_mdp>;
+
+		__overlay__ {
+
+			dsi_st7701s_vga_video: qcom,mdss_dsi_st7701s_vga_video {
+				qcom,mdss-dsi-panel-controller = <&mdss_dsi0>;
+				qcom,mdss-dsi-panel-name = "st7701s_vga video dsi panel";
+				qcom,mdss-dsi-panel-type = "dsi_video_mode";
+				qcom,mdss-dsi-panel-destination = "display_1";
+				qcom,mdss-dsi-panel-framerate = <0x3c>;
+				qcom,mdss-dsi-virtual-channel-id = <0x00>;
+				qcom,mdss-dsi-stream = <0x00>;
+				qcom,mdss-dsi-panel-width = <0x1e0>;
+				qcom,mdss-dsi-panel-height = <0x280>;
+				qcom,mdss-dsi-h-front-porch = <0xa0>;
+				qcom,mdss-dsi-h-back-porch = <0x3c>;
+				qcom,mdss-dsi-h-pulse-width = <0x14>;
+				qcom,mdss-dsi-h-sync-skew = <0x00>;
+				qcom,mdss-dsi-v-back-porch = <0x52>;
+				qcom,mdss-dsi-v-front-porch = <0x2c>;
+				qcom,mdss-dsi-v-pulse-width = <0x04>;
+				qcom,mdss-dsi-h-left-border = <0x00>;
+				qcom,mdss-dsi-h-right-border = <0x00>;
+				qcom,mdss-dsi-v-top-border = <0x00>;
+				qcom,mdss-dsi-v-bottom-border = <0x00>;
+				qcom,mdss-pan-physical-width-dimension = <0x2b>;
+				qcom,mdss-pan-physical-height-dimension = <0x3a>;
+				qcom,mdss-dsi-bpp = <0x18>;
+				qcom,mdss-dsi-color-order = <0x00>;
+				qcom,mdss-dsi-underflow-color = <0xff>;
+				qcom,mdss-dsi-border-color = <0x00>;
+				qcom,mdss-dsi-off-command = [05 01 00 00 32 00 02 28 00 05 01 00 00 78 00 02 10 00];
+				qcom,mdss-dsi-on-command = [29 01 00 00 00 00 06 ff 77 01 00 00 13 29 01 00 00 00 00 02 ef 08 29 01 00 00 00 00 06 ff 77 01 00 00 10 29 01 00 00 00 00 03 c0 4f 00 29 01 00 00 00 00 03 c1 10 02 29 01 00 00 00 00 03 c2 07 02 29 01 00 00 00 00 02 cc 10 29 01 00 00 00 00 11 b0 00 10 17 0d 11 06 05 08 07 1f 04 11 0e 29 30 1f 29 01 00 00 00 00 11 b1 00 0d 14 0e 11 06 04 08 08 20 05 13 13 26 30 1f 29 01 00 00 00 00 06 ff 77 01 00 00 11 29 01 00 00 00 00 02 b0 65 29 01 00 00 00 00 02 b1 82 29 01 00 00 00 00 02 b2 82 29 01 00 00 00 00 02 b3 80 29 01 00 00 00 00 02 b5 42 29 01 00 00 00 00 02 b7 85 29 01 00 00 00 00 02 b8 20 29 01 00 00 00 00 02 c1 78 29 01 00 00 00 00 02 c2 78 29 01 00 00 00 00 02 d0 88 29 01 00 00 00 00 02 ee 42 29 01 00 00 00 00 04 e0 00 00 02 29 01 00 00 00 00 0c e1 04 a0 06 a0 05 a0 07 a0 00 44 44 29 01 00 00 00 00 0d e2 00 00 00 00 00 00 00 00 00 00 00 00 29 01 00 00 00 00 05 e3 00 00 22 22 29 01 00 00 00 00 03 e4 44 44 29 01 00 00 00 00 11 e5 0c 90 a0 a0 0e 92 a0 a0 08 8c a0 a0 0a 8e a0 a0 29 01 00 00 00 00 05 e6 00 00 22 22 29 01 00 00 00 00 03 e7 44 44 29 01 00 00 00 00 11 e8 0d 91 a0 a0 0f 93 a0 a0 09 8d a0 a0 0b 8f a0 a0 29 01 00 00 00 00 08 eb 00 00 e4 e4 44 00 40 29 01 00 00 00 00 11 ed ff f5 47 6f 0b a1 ab ff ff ba 1a b0 f6 74 5f ff 29 01 00 00 00 00 07 ef 08 08 08 40 3f 64 29 01 00 00 00 00 06 ff 77 01 00 00 00 29 01 00 00 00 00 06 ff 77 01 00 00 13 29 01 00 00 00 00 03 e6 16 7c 29 01 00 00 00 00 03 e8 00 0e 29 01 00 00 00 00 06 ff 77 01 00 00 00 05 01 00 00 78 00 02 11 00 29 01 00 00 00 00 06 ff 77 01 00 00 13 29 01 00 00 00 00 03 e8 00 0c 29 01 00 00 00 00 03 e8 00 00 29 01 00 00 00 00 06 ff 77 01 00 00 00 05 01 00 00 14 00 02 29 00 29 01 00 00 00 00 02 35 00];
+				qcom,mdss-dsi-on-command-state = "dsi_lp_mode";
+				qcom,mdss-dsi-off-command-state = "dsi_hs_mode";
+				qcom,mdss-dsi-panel-timings = <0x8b1f1400 0x454a1923 0x23030400>;
+				qcom,mdss-dsi-t-clk-post = <0x04>;
+				qcom,mdss-dsi-t-clk-pre = <0x1b>;
+				qcom,mdss-dsi-h-sync-pulse = <0x00>;
+				qcom,mdss-dsi-traffic-mode = "burst_mode";
+				qcom,mdss-dsi-lane-map = "lane_map_0123";
+				qcom,mdss-dsi-bllp-eof-power-mode;
+				qcom,mdss-dsi-bllp-power-mode;
+				qcom,mdss-dsi-bl-pmic-control-type = "bl_ctrl_pwm";
+				qcom,mdss-dsi-bl-pmic-pwm-frequency = <0x64>;
+				qcom,mdss-dsi-bl-pmic-bank-select = <0x00>;
+				qcom,mdss-dsi-pwm-gpio = <&pm8916_mpps>, <0x04 0x00>;
+				qcom,mdss-dsi-bl-min-level = <0x01>;
+				qcom,mdss-dsi-bl-max-level = <0xfff>;
+				qcom,mdss-dsi-dma-trigger = "trigger_sw";
+				qcom,mdss-dsi-mdp-trigger = "none";
+				qcom,mdss-dsi-tx-eot-append;
+				qcom,mdss-dsi-lane-0-state;
+				qcom,mdss-dsi-lane-1-state;
+				qcom,mdss-dsi-reset-sequence = <0x01 0x78 0x00 0x78 0x01 0x78>;
+				qcom,mdss-dsi-hfp-power-mode;
+				qcom,esd-check-enabled;
+				qcom,mdss-dsi-panel-status-check-mode = "reg_read";
+				qcom,mdss-dsi-panel-status-command = <0x6010001 0x500010a>;
+				qcom,mdss-dsi-panel-status-command-state = "dsi_lp_mode";
+				qcom,mdss-dsi-panel-status-value = <0x9c>;
+				qcom,mdss-dsi-panel-on-check-value = <0x9c>;
+				qcom,mdss-dsi-panel-status-read-length = <0x01>;
+				qcom,mdss-dsi-panel-max-error-count = <0x03>;
+				qcom,mdss-dsi-lp11-init;
+				qcom,mdss-dsi-post-init-delay = <0x02>;
+				qcom,panel-supply-entries = <&dsi_panel_pwr_supply>;
+				qcom,cont-splash-enabled;
+			};
+
+			dsi_jd9161z_boe_ips_video: qcom,mdss_dsi_jd9161z_boe_ips_video {
+				qcom,mdss-dsi-panel-controller = <&mdss_dsi0>;
+				qcom,mdss-dsi-panel-name = "jd9161z boe ips video dsi panel";
+				qcom,mdss-dsi-panel-type = "dsi_video_mode";
+				qcom,mdss-dsi-panel-destination = "display_1";
+				qcom,mdss-dsi-panel-framerate = <0x3c>;
+				qcom,mdss-dsi-virtual-channel-id = <0x00>;
+				qcom,mdss-dsi-stream = <0x00>;
+				qcom,mdss-dsi-panel-width = <0x1e0>;
+				qcom,mdss-dsi-panel-height = <0x280>;
+				qcom,mdss-dsi-h-front-porch = <0xa0>;
+				qcom,mdss-dsi-h-back-porch = <0x3c>;
+				qcom,mdss-dsi-h-pulse-width = <0x14>;
+				qcom,mdss-dsi-h-sync-skew = <0x00>;
+				qcom,mdss-dsi-v-back-porch = <0x0c>;
+				qcom,mdss-dsi-v-front-porch = <0x18>;
+				qcom,mdss-dsi-v-pulse-width = <0x04>;
+				qcom,mdss-dsi-h-left-border = <0x00>;
+				qcom,mdss-dsi-h-right-border = <0x00>;
+				qcom,mdss-dsi-v-top-border = <0x00>;
+				qcom,mdss-dsi-v-bottom-border = <0x00>;
+				qcom,mdss-pan-physical-width-dimension = <0x2b>;
+				qcom,mdss-pan-physical-height-dimension = <0x3a>;
+				qcom,mdss-dsi-bpp = <0x18>;
+				qcom,mdss-dsi-color-order = <0x00>;
+				qcom,mdss-dsi-underflow-color = <0xff>;
+				qcom,mdss-dsi-border-color = <0x00>;
+				qcom,mdss-dsi-off-command = [05 01 00 00 12 00 02 28 00 05 01 00 00 78 00 02 10 00];
+				qcom,mdss-dsi-on-command = [29 01 00 00 00 00 04 df 91 62 f3 29 01 00 00 00 00 07 b7 10 35 7f 00 16 72 29 01 00 00 00 00 05 b9 43 03 00 77 29 01 00 00 00 00 0c bb 68 19 b2 b2 b2 60 c0 40 50 50 60 29 01 00 00 00 00 03 bc 73 14 29 01 00 00 00 00 02 c0 26 29 01 00 00 00 00 0f c3 74 04 04 08 00 08 04 08 08 00 08 82 04 82 29 01 00 00 00 00 06 c4 10 40 92 0e 09 29 01 00 00 00 00 27 c8 7f 71 64 5b 59 4b 51 3c 54 52 50 6c 57 5c 4c 45 36 24 18 7f 71 64 5b 59 4b 51 3c 54 52 50 6c 57 5c 4c 45 36 24 18 29 01 00 00 00 00 11 d0 1f 1f 1f 0b 09 07 05 1f 01 1f 1e 03 1e 1f 1f 1f 29 01 00 00 00 00 11 d1 1f 1f 1f 0a 08 06 04 1f 00 1f 1e 02 1e 1f 1f 1f 29 01 00 00 00 00 11 d2 1f 1f 1f 04 06 08 0a 1f 02 1e 1f 00 1e 1f 1f 1f 29 01 00 00 00 00 11 d3 1f 1f 1f 05 07 09 0b 1f 03 1e 1f 01 1e 1f 1f 1f 29 01 00 00 00 00 1e d4 30 00 00 00 00 01 30 00 03 03 50 03 50 05 00 00 00 cc 2d 73 03 03 50 08 25 00 63 03 00 29 01 00 00 00 00 25 d5 30 08 80 10 0c 00 00 08 00 00 06 60 00 07 50 00 33 c0 00 60 c0 00 00 00 03 60 06 10 00 00 0f 4f 00 10 1f 3f 29 01 00 00 00 00 02 de 02 29 01 00 00 00 00 02 c1 60 29 01 00 00 00 00 08 c2 00 18 08 1e 25 7c c7 29 01 00 00 00 00 02 de 00 29 01 00 00 00 00 02 be 4e 05 01 00 00 78 00 02 11 00 05 01 00 00 14 00 02 29 00 29 01 00 00 00 00 02 35 00];
+				qcom,mdss-dsi-on-command-state = "dsi_lp_mode";
+				qcom,mdss-dsi-off-command-state = "dsi_hs_mode";
+				qcom,mdss-dsi-panel-timings = <0x8b1f1400 0x454a1923 0x23030400>;
+				qcom,mdss-dsi-t-clk-post = <0x04>;
+				qcom,mdss-dsi-t-clk-pre = <0x1b>;
+				qcom,mdss-dsi-h-sync-pulse = <0x00>;
+				qcom,mdss-dsi-traffic-mode = "burst_mode";
+				qcom,mdss-dsi-lane-map = "lane_map_0123";
+				qcom,mdss-dsi-bllp-eof-power-mode;
+				qcom,mdss-dsi-bllp-power-mode;
+				qcom,mdss-dsi-bl-pmic-control-type = "bl_ctrl_pwm";
+				qcom,mdss-dsi-bl-pmic-pwm-frequency = <0x64>;
+				qcom,mdss-dsi-bl-pmic-bank-select = <0x00>;
+				qcom,mdss-dsi-pwm-gpio = <&pm8916_mpps>, <0x04 0x00>;
+				qcom,mdss-dsi-bl-min-level = <0x01>;
+				qcom,mdss-dsi-bl-max-level = <0xfff>;
+				qcom,mdss-dsi-dma-trigger = "trigger_sw";
+				qcom,mdss-dsi-mdp-trigger = "none";
+				qcom,mdss-dsi-tx-eot-append;
+				qcom,mdss-dsi-lane-0-state;
+				qcom,mdss-dsi-lane-1-state;
+				qcom,mdss-dsi-reset-sequence = <0x01 0x78 0x00 0x78 0x01 0x78>;
+				qcom,mdss-dsi-hfp-power-mode;
+				qcom,mdss-dsi-lp11-init;
+				qcom,mdss-dsi-post-init-delay = <0x02>;
+				qcom,panel-supply-entries = <&dsi_panel_pwr_supply>;
+				qcom,cont-splash-enabled;
+				phandle = <0x08>;
+			};
+		};
+	};
+
+	fragment@22 {
+		target = <&soc>;
+
+		__overlay__ {
+
+			dsi_panel_pwr_supply: dsi_panel_pwr_supply {
+				#address-cells = <0x01>;
+				#size-cells = <0x00>;
+				phandle = <0x05>;
+
+				qcom,panel-supply-entry@0 {
+					reg = <0x00>;
+					qcom,supply-name = "vdd";
+					qcom,supply-min-voltage = <0x2b7cd0>;
+					qcom,supply-max-voltage = <0x2b7cd0>;
+					qcom,supply-enable-load = <0x186a0>;
+					qcom,supply-disable-load = <0x64>;
+				};
+			};
+
+			dsi_pm660_panel_pwr_supply: dsi_pm660_panel_pwr_supply {
+				#address-cells = <0x01>;
+				#size-cells = <0x00>;
+				phandle = <0x11>;
+
+				qcom,panel-supply-entry@0 {
+					reg = <0x00>;
+					qcom,supply-name = "vdd";
+					qcom,supply-min-voltage = <0x2ab980>;
+					qcom,supply-max-voltage = <0x2ab980>;
+					qcom,supply-enable-load = <0x186a0>;
+					qcom,supply-disable-load = <0x64>;
+				};
+
+				qcom,panel-supply-entry@1 {
+					reg = <0x01>;
+					qcom,supply-name = "vddio";
+					qcom,supply-min-voltage = <0x1b7740>;
+					qcom,supply-max-voltage = <0x1b7740>;
+					qcom,supply-enable-load = <0x186a0>;
+					qcom,supply-disable-load = <0x64>;
+				};
+			};
+		};
+	};
+
+	fragment@23 {
+		target = <&mdss_mdp>;
+
+		__overlay__ {
+			qcom,mdss-pref-prim-intf = "dsi";
+		};
+	};
+
+	fragment@24 {
+		target = <&pm8916_gpios>;
+
+		__overlay__ {
+
+			nfc_clk {
+
+				nfc_clk_default: nfc_clk_default {
+					pins = "gpio2";
+					function = "normal";
+					input-enable;
+					power-source = <0x01>;
+					phandle = <0x07>;
+				};
+			};
+		};
+	};
+
+	fragment@25 {
+		target = <&i2c_5>;
+
+		__overlay__ {
+			#address-cells = <0x01>;
+			#size-cells = <0x00>;
+			status = "ok";
+
+			nq@28 {
+				compatible = "qcom,nq-nci";
+				reg = <0x28>;
+				qcom,nq-irq = <&tlmm>, <0x11 0x00>;
+				qcom,nq-ven = <&tlmm>, <0x10 0x00>;
+				qcom,nq-firm = <&tlmm>, <0x82 0x00>;
+				qcom,nq-clkreq = <&pm8916_gpios>, <0x02 0x00>;
+				interrupt-parent = <&tlmm>;
+				qcom,clk-src = "BBCLK2";
+				interrupts = <0x11 0x00>;
+				interrupt-names = "nfc_irq";
+				pinctrl-names = "nfc_active", "nfc_suspend";
+				pinctrl-0 = <&nfc_int_active>, <&nfc_disable_active>, <&nfc_clk_default>;
+				pinctrl-1 = <&nfc_int_suspend>, <&nfc_disable_suspend>;
+				clocks = <&rpmcc>, <0x20>;
+				clock-names = "ref_clk";
+			};
+		};
+	};
+
+	fragment@26 {
+		target = <&mdss_spi_active>;
+
+		__overlay__ {
+
+			mux {
+				pins = "gpio68", "gpio125", "gpio124";
+				function = "gpio";
+			};
+
+			config {
+				pins = "gpio68", "gpio125", "gpio124";
+				drive-strength = <0x08>;
+				bias-disable;
+				output-high;
+			};
+		};
+	};
+
+	fragment@27 {
+		target = <&mdss_spi_suspend>;
+
+		__overlay__ {
+
+			mux {
+				pins = "gpio12", "gpio68", "gpio124";
+				function = "gpio";
+			};
+
+			config {
+				pins = "gpio12", "gpio68", "gpio124";
+				drive-strength = <0x02>;
+				bias-pull-down;
+			};
+		};
+	};
+
+	fragment@28 {
+		target = <&mdss_dsi>;
+
+		__overlay__ {
+			hw-config = "single_dsi";
+		};
+	};
+
+	fragment@29 {
+		target = <&mdss_dsi0>;
+
+		__overlay__ {
+			qcom,dsi-pref-prim-pan = <&dsi_st7701s_vga_video>;
+			pinctrl-names = "mdss_default", "mdss_sleep";
+			pinctrl-0 = <&mdss_dsi_active>, <&mdss_te_active>;
+			pinctrl-1 = <&mdss_dsi_suspend>, <&mdss_te_suspend>;
+			qcom,platform-te-gpio = <&tlmm>, <0x18 0x00>;
+			qcom,platform-reset-gpio = <&tlmm>, <0x3c 0x00>;
+		};
+	};
+
+	__symbols__ {
+		flash0 = "/fragment@1/__overlay__/qcom,camera-flash";
+		actuator0 = "/fragment@2/__overlay__/qcom,actuator@0";
+		mdss_fb2 = "/fragment@7/__overlay__/qcom,mdss_fb_secondary";
+		mdss_spi = "/fragment@8/__overlay__/qcom,mdss_spi";
+		aw8155 = "/fragment@8/__overlay__/aw8155";
+		dsi_sim_vid = "/fragment@13/__overlay__/qcom,mdss_dsi_sim_video";
+		dsi_sim_cmd = "/fragment@14/__overlay__/qcom,mdss_dsi_sim_cmd";
+		dsi_adv7533_1080p = "/fragment@15/__overlay__/qcom,mdss_dsi_adv7533_1080p";
+		dsi_adv7533_720p = "/fragment@16/__overlay__/qcom,mdss_dsi_adv7533_720p";
+		dsi_hx8399c_truly_vid = "/fragment@17/__overlay__/qcom,mdss_dsi_hx8399c_truly_video";
+		dsi_hx8399c_hd_vid = "/fragment@18/__overlay__/qcom,mdss_dsi_hx8399c_hd_video";
+		dsi_edo_rm67162_qvga_cmd = "/fragment@19/__overlay__/qcom,mdss_dsi_edo_rm67162_qvga_cmd";
+		spi_st7789v2_qvga_cmd = "/fragment@20/__overlay__/qcom,mdss_spi_st7789v2_qvga_cmd";
+		dsi_jd9161z_boe_ips_video = "/fragment@21/__overlay__/qcom,mdss_dsi_jd9161z_boe_ips_video";
+		dsi_panel_pwr_supply = "/fragment@22/__overlay__/dsi_panel_pwr_supply";
+		dsi_pm660_panel_pwr_supply = "/fragment@22/__overlay__/dsi_pm660_panel_pwr_supply";
+		nfc_clk_default = "/fragment@24/__overlay__/nfc_clk/nfc_clk_default";
+	};
+
+	__fixups__ {
+		blsp1_uart2 = "/fragment@0:target:0";
+		uart_console_active = "/fragment@0/__overlay__:pinctrl-0:0";
+		soc = "/fragment@1:target:0", "/fragment@8:target:0", "/fragment@22:target:0";
+		tlmm = "/fragment@1/__overlay__/qcom,camera-flash:gpios:0", "/fragment@1/__overlay__/qcom,camera-flash:gpios:12", "/fragment@2/__overlay__/qcom,camera@0:gpios:0", "/fragment@2/__overlay__/qcom,camera@0:gpios:12", "/fragment@2/__overlay__/qcom,camera@0:gpios:24", "/fragment@2/__overlay__/qcom,camera@0:gpios:36", "/fragment@2/__overlay__/qcom,camera@1:gpios:0", "/fragment@2/__overlay__/qcom,camera@1:gpios:12", "/fragment@2/__overlay__/qcom,camera@1:gpios:24", "/fragment@2/__overlay__/qcom,camera@1:gpios:36", "/fragment@8/__overlay__/gpio-flash:qcom,flash:0", "/fragment@8/__overlay__/qcom,mdss_spi:qcom,platform-te-gpio:0", "/fragment@8/__overlay__/qcom,mdss_spi:qcom,platform-reset-gpio:0", "/fragment@8/__overlay__/qcom,mdss_spi:qcom,platform-spi-dc-gpio:0", "/fragment@8/__overlay__/qcom,mdss_spi:qcom,mdss-spi-blk-gpio:0", "/fragment@8/__overlay__/gpio_keys/vol_up:gpios:0", "/fragment@8/__overlay__/keyboard_light:qcom,keyboard_light:0", "/fragment@8/__overlay__/fpc1020:interrupt-parent:0", "/fragment@8/__overlay__/fpc1020:fpc,gpio_rst:0", "/fragment@8/__overlay__/fpc1020:fpc,gpio_irq:0", "/fragment@8/__overlay__/i2c@78b7000/smtouch@2e:interrupt-parent:0", "/fragment@8/__overlay__/i2c@78b7000/smtouch@2e:chipsemi,int-gpio:0", "/fragment@8/__overlay__/i2c@78b7000/smtouch@2e:chipsemi,rst-gpio:0", "/fragment@8/__overlay__/hall:linux,gpio-int:0", "/fragment@8/__overlay__/matrix_keypad:col-gpios:0", "/fragment@8/__overlay__/matrix_keypad:col-gpios:12", "/fragment@8/__overlay__/matrix_keypad:col-gpios:24", "/fragment@8/__overlay__/matrix_keypad:col-gpios:36", "/fragment@8/__overlay__/matrix_keypad:col-gpios:48", "/fragment@8/__overlay__/matrix_keypad:row-gpios:0", "/fragment@8/__overlay__/matrix_keypad:row-gpios:12", "/fragment@8/__overlay__/matrix_keypad:row-gpios:24", "/fragment@8/__overlay__/matrix_keypad:row-gpios:36", "/fragment@8/__overlay__/matrix_keypad:row-gpios:48", "/fragment@8/__overlay__/aw8155:aw8155,en-gpio:0", "/fragment@10/__overlay__:cd-gpios:0", "/fragment@25/__overlay__/nq@28:qcom,nq-irq:0", "/fragment@25/__overlay__/nq@28:qcom,nq-ven:0", "/fragment@25/__overlay__/nq@28:qcom,nq-firm:0", "/fragment@25/__overlay__/nq@28:interrupt-parent:0", "/fragment@29/__overlay__:qcom,platform-te-gpio:0", "/fragment@29/__overlay__:qcom,platform-reset-gpio:0";
+		cci = "/fragment@2:target:0";
+		pm8916_l10 = "/fragment@2/__overlay__/qcom,actuator@0:cam_vaf-supply:0";
+		pm8916_l16 = "/fragment@2/__overlay__/qcom,camera@0:cam_vana-supply:0", "/fragment@2/__overlay__/qcom,camera@1:cam_vana-supply:0";
+		pm8916_l6 = "/fragment@2/__overlay__/qcom,camera@0:cam_vio-supply:0", "/fragment@2/__overlay__/qcom,camera@1:cam_vio-supply:0", "/fragment@8/__overlay__/qcom,mdss_spi:vddio-supply:0";
+		cam_sensor_mclk0_default = "/fragment@2/__overlay__/qcom,camera@0:pinctrl-0:0";
+		cam_sensor_rear_vdig_qm215 = "/fragment@2/__overlay__/qcom,camera@0:pinctrl-0:4", "/fragment@2/__overlay__/qcom,camera@1:pinctrl-0:4";
+		cam_sensor_rear_default = "/fragment@2/__overlay__/qcom,camera@0:pinctrl-0:8";
+		cam_sensor_mclk0_sleep = "/fragment@2/__overlay__/qcom,camera@0:pinctrl-1:0";
+		cam_sensor_rear_vdig_sleep_qm215 = "/fragment@2/__overlay__/qcom,camera@0:pinctrl-1:4", "/fragment@2/__overlay__/qcom,camera@1:pinctrl-1:4";
+		cam_sensor_rear_sleep = "/fragment@2/__overlay__/qcom,camera@0:pinctrl-1:8";
+		gcc = "/fragment@2/__overlay__/qcom,camera@0:clocks:0", "/fragment@2/__overlay__/qcom,camera@0:clocks:8", "/fragment@2/__overlay__/qcom,camera@1:clocks:0", "/fragment@2/__overlay__/qcom,camera@1:clocks:8";
+		cam_sensor_mclk2_default = "/fragment@2/__overlay__/qcom,camera@1:pinctrl-0:0";
+		cam_sensor_front1_default = "/fragment@2/__overlay__/qcom,camera@1:pinctrl-0:8";
+		cam_sensor_mclk2_sleep = "/fragment@2/__overlay__/qcom,camera@1:pinctrl-1:0";
+		cam_sensor_front1_sleep = "/fragment@2/__overlay__/qcom,camera@1:pinctrl-1:8";
+		pm8916_chg = "/fragment@3:target:0";
+		pm8916_bms = "/fragment@4:target:0";
+		qrd_batterydata = "/fragment@4/__overlay__:qcom,battery-data:0";
+		pm8916_vib = "/fragment@5:target:0";
+		pm8916_vadc = "/fragment@6:target:0";
+		mdss_mdp = "/fragment@7:target:0", "/fragment@8/__overlay__/qcom,mdss_spi:qcom,mdss-mdp:0", "/fragment@13:target:0", "/fragment@14:target:0", "/fragment@15:target:0", "/fragment@16:target:0", "/fragment@17:target:0", "/fragment@18:target:0", "/fragment@19:target:0", "/fragment@20:target:0", "/fragment@21:target:0", "/fragment@23:target:0";
+		cont_splash_mem2 = "/fragment@7/__overlay__/qcom,mdss_fb_secondary/qcom,cont-splash-memory:linux,contiguous-region:0";
+		pm8916_l17 = "/fragment@8/__overlay__/qcom,mdss_spi:vdd-supply:0", "/fragment@8/__overlay__/i2c@78b7000/smtouch@2e:vdd-supply:0";
+		mdss_spi_active = "/fragment@8/__overlay__/qcom,mdss_spi:pinctrl-0:0", "/fragment@26:target:0";
+		mdss_spi_suspend = "/fragment@8/__overlay__/qcom,mdss_spi:pinctrl-1:0", "/fragment@27:target:0";
+		gpio_key_active = "/fragment@8/__overlay__/gpio_keys:pinctrl-0:0";
+		pm8916_l5 = "/fragment@8/__overlay__/fpc1020:vcc_spi-supply:0", "/fragment@8/__overlay__/fpc1020:vdd_io-supply:0", "/fragment@8/__overlay__/fpc1020:vdd_ana-supply:0", "/fragment@8/__overlay__/i2c@78b7000/smtouch@2e:vio-supply:0", "/fragment@8/__overlay__/hall:vddio-supply:0", "/fragment@9/__overlay__:vdd-io-supply:0";
+		fpc_reset_low = "/fragment@8/__overlay__/fpc1020:pinctrl-0:0";
+		fpc_reset_high = "/fragment@8/__overlay__/fpc1020:pinctrl-1:0";
+		fpc_int_low = "/fragment@8/__overlay__/fpc1020:pinctrl-2:0";
+		ts_int_active = "/fragment@8/__overlay__/i2c@78b7000/smtouch@2e:pinctrl-0:0";
+		ts_reset_active = "/fragment@8/__overlay__/i2c@78b7000/smtouch@2e:pinctrl-0:4";
+		ts_int_suspend = "/fragment@8/__overlay__/i2c@78b7000/smtouch@2e:pinctrl-1:0";
+		ts_reset_suspend = "/fragment@8/__overlay__/i2c@78b7000/smtouch@2e:pinctrl-1:4";
+		ts_release = "/fragment@8/__overlay__/i2c@78b7000/smtouch@2e:pinctrl-2:0";
+		hall_sensor_int_default = "/fragment@8/__overlay__/hall:pinctrl-0:0";
+		sdhc_1 = "/fragment@9:target:0";
+		pm8916_l8 = "/fragment@9/__overlay__:vdd-supply:0";
+		sdc1_clk_on = "/fragment@9/__overlay__:pinctrl-0:0";
+		sdc1_cmd_on = "/fragment@9/__overlay__:pinctrl-0:4";
+		sdc1_data_on = "/fragment@9/__overlay__:pinctrl-0:8";
+		sdc1_rclk_on = "/fragment@9/__overlay__:pinctrl-0:12";
+		sdc1_clk_off = "/fragment@9/__overlay__:pinctrl-1:0";
+		sdc1_cmd_off = "/fragment@9/__overlay__:pinctrl-1:4";
+		sdc1_data_off = "/fragment@9/__overlay__:pinctrl-1:8";
+		sdc1_rclk_off = "/fragment@9/__overlay__:pinctrl-1:12";
+		sdhc_2 = "/fragment@10:target:0";
+		pm8916_l11 = "/fragment@10/__overlay__:vdd-supply:0";
+		pm8916_l12 = "/fragment@10/__overlay__:vdd-io-supply:0";
+		sdc2_clk_on = "/fragment@10/__overlay__:pinctrl-0:0";
+		sdc2_cmd_on = "/fragment@10/__overlay__:pinctrl-0:4";
+		sdc2_data_on = "/fragment@10/__overlay__:pinctrl-0:8";
+		sdc2_cd_on = "/fragment@10/__overlay__:pinctrl-0:12";
+		sdc2_clk_off = "/fragment@10/__overlay__:pinctrl-1:0";
+		sdc2_cmd_off = "/fragment@10/__overlay__:pinctrl-1:4";
+		sdc2_data_off = "/fragment@10/__overlay__:pinctrl-1:8";
+		mdss_dsi_active = "/fragment@11:target:0", "/fragment@29/__overlay__:pinctrl-0:0";
+		mdss_dsi_suspend = "/fragment@12:target:0", "/fragment@29/__overlay__:pinctrl-1:0";
+		mdss_dsi0 = "/fragment@15/__overlay__/qcom,mdss_dsi_adv7533_1080p:qcom,mdss-dsi-panel-controller:0", "/fragment@16/__overlay__/qcom,mdss_dsi_adv7533_720p:qcom,mdss-dsi-panel-controller:0", "/fragment@19/__overlay__/qcom,mdss_dsi_edo_rm67162_qvga_cmd:qcom,mdss-dsi-panel-controller:0", "/fragment@21/__overlay__/qcom,mdss_dsi_jd9161z_boe_ips_video:qcom,mdss-dsi-panel-controller:0", "/fragment@29:target:0";
+		pm8916_mpps = "/fragment@18/__overlay__/qcom,mdss_dsi_hx8399c_hd_video:qcom,mdss-dsi-pwm-gpio:0", "/fragment@21/__overlay__/qcom,mdss_dsi_jd9161z_boe_ips_video:qcom,mdss-dsi-pwm-gpio:0";
+		pm8916_gpios = "/fragment@24:target:0", "/fragment@25/__overlay__/nq@28:qcom,nq-clkreq:0";
+		i2c_5 = "/fragment@25:target:0";
+		nfc_int_active = "/fragment@25/__overlay__/nq@28:pinctrl-0:0";
+		nfc_disable_active = "/fragment@25/__overlay__/nq@28:pinctrl-0:4";
+		nfc_int_suspend = "/fragment@25/__overlay__/nq@28:pinctrl-1:0";
+		nfc_disable_suspend = "/fragment@25/__overlay__/nq@28:pinctrl-1:4";
+		rpmcc = "/fragment@25/__overlay__/nq@28:clocks:0";
+		mdss_dsi = "/fragment@28:target:0";
+		mdss_te_active = "/fragment@29/__overlay__:pinctrl-0:4";
+		mdss_te_suspend = "/fragment@29/__overlay__:pinctrl-1:4";
+	};
+
+	__local_fixups__ {
+
+		fragment@2 {
+
+			__overlay__ {
+
+				qcom,camera@0 {
+					qcom,led-flash-src = <0x00>;
+					qcom,actuator-src = <0x00>;
+				};
+			};
+		};
+
+		fragment@8 {
+
+			__overlay__ {
+
+				qcom,mdss_spi {
+					qcom,mdss-fb-map = <0x00>;
+					qcom,dsi-pref-prim-pan = <0x00>;
+				};
+			};
+		};
+
+		fragment@18 {
+
+			__overlay__ {
+
+				qcom,mdss_dsi_hx8399c_hd_video {
+					qcom,panel-supply-entries = <0x00>;
+				};
+			};
+		};
+
+		fragment@20 {
+
+			__overlay__ {
+
+				qcom,mdss_spi_st7789v2_qvga_cmd {
+					qcom,mdss-spi-panel-controller = <0x00>;
+				};
+			};
+		};
+
+		fragment@21 {
+
+			__overlay__ {
+
+				qcom,mdss_dsi_jd9161z_boe_ips_video {
+					qcom,panel-supply-entries = <0x00>;
+				};
+			};
+		};
+
+		fragment@25 {
+
+			__overlay__ {
+
+				nq@28 {
+					pinctrl-0 = <0x08>;
+				};
+			};
+		};
+
+		fragment@29 {
+
+			__overlay__ {
+				qcom,dsi-pref-prim-pan = <0x00>;
+			};
+		};
+	};
+};
