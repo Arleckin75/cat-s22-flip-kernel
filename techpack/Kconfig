@@ -7,4 +7,9 @@ config TECHPACK_AUDIO_DISABLE
 	  Say Y here to disable compilation for audio module.
 	  Sometimes useful for reducing kernel binary size.
 
+source "techpack/data/Kconfig"
+
+source "techpack/camera-legacy/Kconfig"
+source "techpack/camera-legacy-m/Kconfig"
+
 endmenu

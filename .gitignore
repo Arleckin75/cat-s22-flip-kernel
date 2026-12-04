@@ -146,5 +146,3 @@ Android.bp
 *.img
 *.dtb
 *.dtbo
-/KernelSU-Next/
-/drivers/kernelsu
