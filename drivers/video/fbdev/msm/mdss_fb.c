@@ -1306,6 +1306,9 @@ static int mdss_fb_create_sysfs(struct msm_fb_data_type *mfd)
 static void mdss_fb_remove_sysfs(struct msm_fb_data_type *mfd)
 {
 	sysfs_remove_group(&mfd->fbi->dev->kobj, &mdss_fb_attr_group);
+	if (mfd->panel.type == SPI_PANEL)
+		sysfs_remove_file(&mfd->fbi->dev->kobj,
+				  &dev_attr_connected.attr);
 }
 
 static void mdss_fb_shutdown(struct platform_device *pdev)

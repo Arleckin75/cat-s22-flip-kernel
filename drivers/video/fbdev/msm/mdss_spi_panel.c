@@ -31,9 +31,11 @@ DEFINE_LED_TRIGGER(bl_led_trigger);
 /* Hall reports 1=open, 0=closed on the S22.
  * s22_cover_stock_off=1 replicates the stock kernel with the lid closed:
  * PANEL_OFF skips the panel off commands (28h/10h) and the reset/dc low,
- * but still cuts the panel regulators and selects the sleep pinctrl state;
- * a backlight level of 0 leaves the cover backlight GPIO as it is.  On lid
- * open the GPIO is resynced to the last requested level.
+ * but still cuts the panel regulators and selects the sleep pinctrl state.
+ * The cover backlight GPIO always follows the requested level: the 4.9
+ * port kept it on for bl=0 with the lid closed (for the kernel cover
+ * clock, not ported), so a cover lit at boot with the lid closed never
+ * went dark.
  * s22_cover_stock_off=0 keeps the v12 behaviour (always off cmds + reset,
  * backlight GPIO follows the requested level immediately). */
 static int s22_cover_lid_open = 1;
@@ -456,7 +458,7 @@ static int mdss_spi_panel_event_handler(struct mdss_panel_data *pdata,
 {
 	int rc = 0;
 	struct spi_panel_data *ctrl_pdata = NULL;
-	int power_state;
+	int power_state, power_rc;
 
 	if (pdata == NULL) {
 		pr_err("%s: Invalid input data\n", __func__);
@@ -489,7 +491,9 @@ static int mdss_spi_panel_event_handler(struct mdss_panel_data *pdata,
 		power_state = (int) (unsigned long) arg;
 		ctrl_pdata->ctrl_state &= ~CTRL_STATE_MDP_ACTIVE;
 		rc = mdss_spi_panel_blank(pdata, power_state);
-		rc = mdss_spi_panel_power_ctrl(pdata, power_state);
+		power_rc = mdss_spi_panel_power_ctrl(pdata, power_state);
+		if (!rc)
+			rc = power_rc;
 		break;
 	default:
 		pr_debug("%s: unhandled event=%d\n", __func__, event);
@@ -528,11 +532,9 @@ void enable_spi_panel_te_irq(struct spi_panel_data *ctrl_pdata,
 {
 	static int te_irq_count;
 
-	if (!gpio_is_valid(ctrl_pdata->disp_te_gpio)) {
-		pr_err("%s:%d,SPI panel TE GPIO not configured\n",
-			   __func__, __LINE__);
+	/* no TE line or IRQ: the panel runs without TE (see probe) */
+	if (!gpio_is_valid(ctrl_pdata->disp_te_gpio))
 		return;
-	}
 
 	mutex_lock(&ctrl_pdata->te_mutex);
 
@@ -1344,8 +1346,7 @@ static void mdss_spi_panel_bl_ctrl(struct mdss_panel_data *pdata,
 
 	/* The MDP3 commit path never reaches bl_ctrl_update() for the cover
 	 * panel, so drive the backlight GPIO here, before the deferral. */
-	if (gpio_is_valid(s22_cover_bl_gpio) &&
-	    !(!level && s22_cover_stock_closed())) {
+	if (gpio_is_valid(s22_cover_bl_gpio)) {
 		gpio_set_value_cansleep(s22_cover_bl_gpio, level);
 		if (level != s22_cover_bl_gpio_level) {
 			s22_cover_bl_gpio_level = level;
@@ -1378,13 +1379,8 @@ void mdss_spi_panel_bl_ctrl_update(struct mdss_panel_data *pdata,
 	if ((bl_level < pdata->panel_info.bl_min) && (bl_level != 0))
 		bl_level = pdata->panel_info.bl_min;
 	WRITE_ONCE(s22_cover_requested_bl, bl_level);
-	if (gpio_is_valid(s22_cover_bl_gpio)) {
-		if (!bl_level && s22_cover_stock_closed())
-			pr_info("s22_cover: lid closed, keeping backlight gpio\n");
-		else
-			gpio_set_value_cansleep(s22_cover_bl_gpio,
-						bl_level > 0);
-	}
+	if (gpio_is_valid(s22_cover_bl_gpio))
+		gpio_set_value_cansleep(s22_cover_bl_gpio, bl_level > 0);
 
 	switch (ctrl_pdata->bklt_ctrl) {
 	case SPI_BL_WLED:
@@ -1394,8 +1390,10 @@ void mdss_spi_panel_bl_ctrl_update(struct mdss_panel_data *pdata,
 		mdss_spi_panel_bklt_pwm(ctrl_pdata, bl_level);
 		break;
 	default:
-		pr_err("%s: Unknown bl_ctrl configuration %d\n",
-			__func__, ctrl_pdata->bklt_ctrl);
+		/* S22 ("bl_gpio_pulse"): the backlight GPIO is the control */
+		if (!gpio_is_valid(s22_cover_bl_gpio))
+			pr_err_ratelimited("%s: Unknown bl_ctrl configuration %d\n",
+				__func__, ctrl_pdata->bklt_ctrl);
 		break;
 	}
 }
@@ -1686,7 +1684,7 @@ static int spi_panel_device_register(struct device_node *pan_node,
 			"qcom,mdss-spi-blk-gpio", 0);
 	if (gpio_is_valid(s22_cover_bl_gpio)) {
 		rc = devm_gpio_request_one(&ctrl_pdev->dev, s22_cover_bl_gpio,
-			GPIOF_OUT_INIT_HIGH, "s22-cover-backlight");
+			GPIOF_OUT_INIT_LOW, "s22-cover-backlight");
 		if (rc) {
 			pr_warn("cover backlight GPIO unavailable: %d\n", rc);
 			s22_cover_bl_gpio = -EINVAL;
@@ -1859,24 +1857,32 @@ static int mdss_spi_panel_probe(struct platform_device *pdev)
 	mutex_init(&ctrl_pdata->te_mutex);
 	init_waitqueue_head(&ctrl_pdata->tx_done_waitq);
 
-	rc = devm_request_irq(&pdev->dev,
-		gpio_to_irq(ctrl_pdata->disp_te_gpio),
-		spi_panel_te_handler, IRQF_TRIGGER_RISING,
-		"TE_GPIO", ctrl_pdata);
-	if (rc) {
-		pr_err("TE request_irq failed.\n");
-		goto error_te_request;
+	/*
+	 * TE is optional: the S22 cover never enables it and kickoff only
+	 * waits once TE has been seen. The panel is registered already, so
+	 * a failed request must not fail the probe; run without TE.
+	 */
+	rc = -EINVAL;
+	if (gpio_is_valid(ctrl_pdata->disp_te_gpio)) {
+		gpio_direction_input(ctrl_pdata->disp_te_gpio);
+		rc = devm_request_irq(&pdev->dev,
+			gpio_to_irq(ctrl_pdata->disp_te_gpio),
+			spi_panel_te_handler, IRQF_TRIGGER_RISING,
+			"TE_GPIO", ctrl_pdata);
 	}
-	/* enable_spi_panel_te_irq() counts from "disabled"; request_irq
-	 * leaves the line enabled, which triggered "Unbalanced enable". */
-	disable_irq(gpio_to_irq(ctrl_pdata->disp_te_gpio));
+	if (rc) {
+		pr_warn("TE IRQ unavailable (%d), running without TE\n", rc);
+		ctrl_pdata->disp_te_gpio = -EINVAL;
+		rc = 0;
+	} else {
+		/* enable_spi_panel_te_irq() counts from "disabled"; request_irq
+		 * leaves the line enabled ("Unbalanced enable"). */
+		disable_irq(gpio_to_irq(ctrl_pdata->disp_te_gpio));
+	}
 
 	pr_debug("%s: spi panel  initialized\n", __func__);
 	return 0;
 
-error_te_request:
-	mutex_destroy(&ctrl_pdata->spi_tx_mutex);
-	mutex_destroy(&ctrl_pdata->te_mutex);
 error_pan_node:
 	of_node_put(spi_pan_node);
 error_vreg:
