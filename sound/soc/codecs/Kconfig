@@ -1312,11 +1312,20 @@ config SND_SOC_TPA6130A2
 	tristate "Texas Instruments TPA6130A2 headphone amplifier"
 	depends on I2C
 
+config SND_SMARTPA_AW881XX
+	bool "AWINIC aw881xx smart PA (CAT S22 Flip speaker)"
+	depends on I2C
+	help
+	  AWINIC aw881xx (AW88194) I2S smart amplifier with DSP, as used for
+	  the loudspeaker on the CAT S22 Flip (I2C 5-0034, codec DAI
+	  aw881xx-aif-5-34 on the quinary MI2S link).
+
+config HAC_AW8155
+	bool "AWINIC AW8155 hearing-aid coil amplifier (CAT S22 Flip)"
+	depends on GPIOLIB && OF
+	help
+	  GPIO pulse control of the AW8155 amplifier that drives the HAC
+	  coil, switched by the machine driver mixer control "aw8155_hac".
+
 endmenu
 
-config SND_SOC_AW8896
-	tristate "Awinic AW8896 Audio Amplifier"
-	depends on I2C
-	default y
-	help
-	  Enable support for Awinic AW8896 smart audio amplifier.

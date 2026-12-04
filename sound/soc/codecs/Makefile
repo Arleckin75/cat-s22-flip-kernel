@@ -516,5 +516,6 @@ obj-$(CONFIG_SND_SOC_MAX98504)	+= snd-soc-max98504.o
 obj-$(CONFIG_SND_SOC_SIMPLE_AMPLIFIER)	+= snd-soc-simple-amplifier.o
 obj-$(CONFIG_SND_SOC_TPA6130A2)	+= snd-soc-tpa6130a2.o
 
-snd-soc-aw8896-objs := aw8896.o
-obj-$(CONFIG_SND_SOC_AW8896) += snd-soc-aw8896.o
+# CAT S22 Flip audio companions
+obj-$(CONFIG_SND_SMARTPA_AW881XX)	+= aw881xx/
+obj-$(CONFIG_HAC_AW8155)		+= aw8155_hac.o
