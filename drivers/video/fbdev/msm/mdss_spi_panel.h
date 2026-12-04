@@ -23,9 +23,8 @@
 
 #include "mdss_fb.h"
 #include "mdss_panel.h"
-#ifdef TARGET_HW_MDSS_MDP3
+/* 4.19: mdss_* power/vreg names are aliases of dss_* (see mdp3_dma.h) */
 #include "mdp3_dma.h"
-#endif
 
 #define MDSS_MAX_BL_BRIGHTNESS 255
 

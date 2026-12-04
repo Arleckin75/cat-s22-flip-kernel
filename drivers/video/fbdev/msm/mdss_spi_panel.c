@@ -662,7 +662,6 @@ int mdss_spi_panel_on(struct mdss_panel_data *pdata)
 			msleep(ctrl->on_cmds.cmds[i].dchdr.wait);
 	}
 
-	pinfo->blank_state = MDSS_PANEL_BLANK_UNBLANK;
 
 	pr_debug("%s:-\n", __func__);
 
@@ -689,7 +688,6 @@ int mdss_spi_panel_off(struct mdss_panel_data *pdata)
 	 * does the full reset + on_cmds init (the panel loses VDD anyway). */
 	if (s22_cover_stock_closed()) {
 		pr_info("s22_cover: lid closed, skipping panel off cmds\n");
-		pinfo->blank_state = MDSS_PANEL_BLANK_BLANK;
 		return 0;
 	}
 
@@ -708,7 +706,6 @@ int mdss_spi_panel_off(struct mdss_panel_data *pdata)
 			msleep(ctrl->off_cmds.cmds[i].dchdr.wait);
 	}
 
-	pinfo->blank_state = MDSS_PANEL_BLANK_BLANK;
 
 	pr_debug("%s:-\n", __func__);
 	return 0;
@@ -1664,8 +1661,7 @@ static int spi_panel_device_register(struct device_node *pan_node,
 		return rc;
 	}
 
-	pinfo->panel_max_fps = mdss_panel_get_framerate(pinfo,
-		FPS_RESOLUTION_HZ);
+	pinfo->panel_max_fps = mdss_panel_get_framerate(pinfo);
 	pinfo->panel_max_vtotal = mdss_panel_get_vtotal(pinfo);
 
 	ctrl_pdata->disp_te_gpio = of_get_named_gpio(ctrl_pdev->dev.of_node,
@@ -1719,7 +1715,6 @@ static int spi_panel_device_register(struct device_node *pan_node,
 		}
 		if (ctrl_pdata->bklt_ctrl == SPI_BL_PWM)
 			ctrl_pdata->pwm_enabled = 1;
-		pinfo->blank_state = MDSS_PANEL_BLANK_UNBLANK;
 		ctrl_pdata->ctrl_state |=
 			(CTRL_STATE_PANEL_INIT | CTRL_STATE_MDP_ACTIVE);
 	} else {
