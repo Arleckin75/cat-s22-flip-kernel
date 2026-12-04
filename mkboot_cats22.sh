@@ -44,7 +44,15 @@ for ((i = 0; i < ${#ARGS[@]}; i++)); do
 	esac
 done
 
+# The arm64 kernel runs from 0x80080000 and takes about 42 MB with its BSS
+# (up to ~0x82800000), across the stock ramdisk (0x81000000), DTB
+# (0x81f00000) and tags (0x80000100) addresses, which suit the 9 MB 32-bit
+# zImage. Put them above it. A bootloader that forces its own addresses for
+# 64-bit kernels ignores these.
 python3 "$MKBOOTIMG" "${KEEP[@]}" \
+	--tags_offset 0x82c00000 \
+	--dtb_offset 0x82e00000 \
+	--ramdisk_offset 0x83000000 \
 	--kernel "$OUT/arch/arm64/boot/Image.gz" \
 	--dtb "$DT/qm215-cats22-base.dtb" \
 	--output "$DEST/boot.img"
