@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build the CAT S22 Flip kernel (Image.gz + device tree blobs).
+# Build the CAT S22 Flip kernel: Image.gz, qm215.dtb and the S22 overlay.
 #   CLANG_DIR  clang toolchain directory (default: ../clang next to the tree;
 #              we use AOSP's prebuilt clang-r547379)
 #   OUT        output directory (default: ../out-<branch>)
@@ -14,6 +14,7 @@ ARGS=(O="$OUT" ARCH=arm64 LLVM=1 LLVM_IAS=1
       OBJDUMP=llvm-objdump STRIP=llvm-strip)
 cd "$SRC"
 make "${ARGS[@]}" cats22_defconfig
-make -j"$(nproc)" "${ARGS[@]}" Image.gz dtbs
+DT=vendor-legacy/qcom
+make -j"$(nproc)" "${ARGS[@]}" Image.gz $DT/qm215.dtb $DT/qm215-cats22-overlay.dtbo
 ls -l "$OUT/arch/arm64/boot/Image.gz"
-find "$OUT/arch/arm64/boot/dts" -name "qm215-cats22*.dtb*" -exec ls -l {} +
+ls -l "$OUT/arch/arm64/boot/dts/$DT"/qm215.dtb "$OUT/arch/arm64/boot/dts/$DT"/qm215-cats22-overlay.dtbo
