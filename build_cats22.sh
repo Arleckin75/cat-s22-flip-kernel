@@ -1,31 +1,19 @@
 #!/bin/bash
-set -e
-
-CLANG_DIR=/home/aju/Android_Dev/toolchains/clang-r547379
-GCC64_DIR=/home/aju/Android_Dev/toolchains/aarch64-linux-android-4.9
-GCC32_DIR=/home/aju/Android_Dev/toolchains/arm-linux-androideabi-4.9
-
-export PATH=$CLANG_DIR/bin:$GCC64_DIR/bin:$GCC32_DIR/bin:$PATH
-
-ARGS=(
-    ARCH=arm64
-    CC=clang
-    CLANG_TRIPLE=aarch64-linux-gnu-
-    CROSS_COMPILE=aarch64-linux-android-
-    CROSS_COMPILE_ARM32=arm-linux-androideabi-
-    LD=ld.lld
-    AR=llvm-ar
-    NM=llvm-nm
-    OBJCOPY=llvm-objcopy
-    OBJDUMP=llvm-objdump
-    STRIP=llvm-strip
-    DTC_EXT=/usr/bin/dtc
-)
-
-cd /home/aju/Android_Dev/kernel_msm-4.19
-
-# Ensure CC=clang is passed to make so it detects clang instead of gcc 4.9
+# Build the CAT S22 Flip kernel (Image.gz + device tree blobs).
+#   CLANG_DIR  clang toolchain directory (default: ../clang next to the tree;
+#              we use AOSP's prebuilt clang-r547379)
+#   OUT        output directory (default: ../out-<branch>)
+set -euo pipefail
+SRC=$(cd "$(dirname "$0")" && pwd)
+CLANG_DIR=${CLANG_DIR:-$SRC/../clang}
+OUT=${OUT:-$SRC/../out-$(git -C "$SRC" branch --show-current)}
+export PATH=$CLANG_DIR/bin:$PATH
+ARGS=(O="$OUT" ARCH=arm64 LLVM=1 LLVM_IAS=1
+      CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi-
+      CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm OBJCOPY=llvm-objcopy
+      OBJDUMP=llvm-objdump STRIP=llvm-strip)
+cd "$SRC"
 make "${ARGS[@]}" cats22_defconfig
-make "${ARGS[@]}" olddefconfig
-make -j$(nproc) "${ARGS[@]}" Image.gz
-/usr/bin/dtc -@ -I dts -O dtb -o arch/arm64/boot/dts/vendor-legacy/qcom/qm215-cats22.dtb arch/arm64/boot/dts/vendor-legacy/qcom/qm215-cats22.dts
+make -j"$(nproc)" "${ARGS[@]}" Image.gz dtbs
+ls -l "$OUT/arch/arm64/boot/Image.gz"
+find "$OUT/arch/arm64/boot/dts" -name "qm215-cats22*.dtb*" -exec ls -l {} +
