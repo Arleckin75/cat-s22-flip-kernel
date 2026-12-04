@@ -23,6 +23,9 @@
 #include <asoc/msm-cdc-pinctrl.h>
 #include "msm8952.h"
 #include "msm-pcm-voice-v2.h"
+#if IS_ENABLED(CONFIG_HAC_AW8155)
+#include <sound/aw8155.h>
+#endif
 #if IS_ENABLED(CONFIG_MACH_XIAOMI_MSM8937)
 #include <xiaomi-msm8937/mach.h>
 #endif
@@ -1238,6 +1241,37 @@ static int msm_vi_feed_tx_ch_put(struct snd_kcontrol *kcontrol,
 	return 1;
 }
 
+#if IS_ENABLED(CONFIG_HAC_AW8155)
+/* CAT S22 Flip hearing-aid coil amplifier, "aw8155_hac" in mixer_paths */
+static const char *const aw8155_hac_text[] = {"Off", "On"};
+static int aw8155_hac_state;
+
+static int aw8155_hac_get(struct snd_kcontrol *kcontrol,
+			  struct snd_ctl_elem_value *ucontrol)
+{
+	ucontrol->value.enumerated.item[0] = aw8155_hac_state;
+	return 0;
+}
+
+static int aw8155_hac_put(struct snd_kcontrol *kcontrol,
+			  struct snd_ctl_elem_value *ucontrol)
+{
+	int on = ucontrol->value.enumerated.item[0] ? 1 : 0;
+	int ret;
+
+	if (on == aw8155_hac_state)
+		return 0;
+	ret = aw8155_set_en(on);
+	if (ret)
+		return ret;
+	aw8155_hac_state = on;
+	return 1;
+}
+
+static const struct soc_enum aw8155_hac_enum =
+	SOC_ENUM_SINGLE_EXT(ARRAY_SIZE(aw8155_hac_text), aw8155_hac_text);
+#endif
+
 static const struct soc_enum msm_snd_enum[] = {
 	SOC_ENUM_SINGLE_EXT(ARRAY_SIZE(rx_bit_format_text),
 				rx_bit_format_text),
@@ -1272,6 +1306,10 @@ static const struct snd_kcontrol_new msm_snd_controls[] = {
 			msm_vi_feed_tx_ch_get, msm_vi_feed_tx_ch_put),
 	SOC_ENUM_EXT("MI2S_RX SampleRate", msm_snd_enum[6],
 			mi2s_rx_sample_rate_get, mi2s_rx_sample_rate_put),
+#if IS_ENABLED(CONFIG_HAC_AW8155)
+	SOC_ENUM_EXT("aw8155_hac", aw8155_hac_enum,
+			aw8155_hac_get, aw8155_hac_put),
+#endif
 };
 
 static int msm8952_enable_wsa_mclk(struct snd_soc_card *card, bool enable)

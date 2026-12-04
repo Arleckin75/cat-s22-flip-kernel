@@ -1586,6 +1586,7 @@ struct snd_soc_card *populate_snd_card_dailinks(struct device *dev)
 	struct snd_soc_card *card = &snd_soc_card_msm_card;
 	struct snd_soc_dai_link *msm8952_dai_links = NULL;
 	int num_links, ret, len1, len2, len3, len4, len5 = 0;
+	const char *quin_codec, *quin_dai;
 	enum codec_variant codec_ver = 0;
 	const char *tasha_lite[NUM_OF_TASHA_LITE_DEVICE] = {
 		"msm8952-tashalite-snd-card",
@@ -1641,6 +1642,18 @@ struct snd_soc_card *populate_snd_card_dailinks(struct device *dev)
 				__func__);
 		memcpy(msm8952_dai_links + len5, msm8952_quin_dai_link,
 			sizeof(msm8952_quin_dai_link));
+		/*
+		 * A board with an amplifier on quinary MI2S names its codec,
+		 * e.g. the CAT S22 Flip speaker PA: "aw881xx_smartpa.5-0034"
+		 * with DAI "aw881xx-aif-5-34".
+		 */
+		if (!of_property_read_string(dev->of_node,
+				"cat,quin-mi2s-codec-name", &quin_codec) &&
+		    !of_property_read_string(dev->of_node,
+				"cat,quin-mi2s-codec-dai-name", &quin_dai)) {
+			msm8952_dai_links[len5].codec_name = quin_codec;
+			msm8952_dai_links[len5].codec_dai_name = quin_dai;
+		}
 		len5 += ARRAY_SIZE(msm8952_quin_dai_link);
 	}
 	if (of_property_read_bool(dev->of_node, "qcom,tdm-audio-intf")) {
