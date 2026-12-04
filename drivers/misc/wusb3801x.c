@@ -2415,12 +2415,14 @@ static int wusb3801_probe(struct i2c_client *client,
 				I2C_FUNC_SMBUS_BYTE_DATA |
 				I2C_FUNC_SMBUS_WORD_DATA)) {
 		dev_err(cdev, "smbus data not supported!\n");
+		power_supply_put(usb_psy);
 		return -EIO;
 	}
 
 	chip = devm_kzalloc(cdev, sizeof(struct wusb3801_chip), GFP_KERNEL);
 	if (!chip) {
 		dev_err(cdev, "can't alloc wusb3801_chip\n");
+		power_supply_put(usb_psy);
 		return -ENOMEM;
 	}
 
@@ -2516,6 +2518,7 @@ static int wusb3801_probe(struct i2c_client *client,
 					GFP_KERNEL);
 		if (!desc) {
 			dev_err(cdev, "unable to allocate dual role descriptor\n");
+			ret = -ENOMEM;
 			goto err4;
 		}
 	
@@ -2527,6 +2530,11 @@ static int wusb3801_probe(struct i2c_client *client,
 		desc->num_properties = ARRAY_SIZE(wusb3801_drp_properties);
 		desc->property_is_writeable = dual_role_is_writeable;
 		dual_role = devm_dual_role_instance_register(cdev, desc);
+		if (IS_ERR(dual_role)) {
+			dev_err(cdev, "failed to register dual role instance\n");
+			ret = PTR_ERR(dual_role);
+			goto err4;
+		}
 		dual_role->drv_data = client;
 		chip->dual_role = dual_role;
 		chip->desc = desc;
@@ -2595,6 +2603,7 @@ err2:
 err1:
 	i2c_set_clientdata(client, NULL);
 	devm_kfree(cdev, chip);
+	power_supply_put(usb_psy);
 
 	return ret;
 }
@@ -2636,6 +2645,7 @@ static int wusb3801_remove(struct i2c_client *client)
   if (client->dev.of_node)
 		devm_kfree(cdev, chip->pdata);
 
+	power_supply_put(chip->usb_psy);
 	i2c_set_clientdata(client, NULL);
 	devm_kfree(cdev, chip);
 
