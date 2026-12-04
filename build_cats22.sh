@@ -15,6 +15,11 @@ ARGS=(O="$OUT" ARCH=arm64 LLVM=1 LLVM_IAS=1
 cd "$SRC"
 make "${ARGS[@]}" cats22_defconfig
 DT=vendor-legacy/qcom
-make -j"$(nproc)" "${ARGS[@]}" Image.gz $DT/qm215.dtb $DT/qm215-cats22-overlay.dtbo
+make -j"$(nproc)" "${ARGS[@]}" Image.gz $DT/qm215.dtb
+# The overlay has no make target outside "make dtbs" (which builds every board):
+# preprocess and compile it with the tree's own dtc.
+DTS=arch/arm64/boot/dts
+cpp -nostdinc -undef -x assembler-with-cpp -I include -I "$DTS" -I "$DTS/$DT" \n    "$DTS/$DT/qm215-cats22-overlay.dts" > "$OUT/$DTS/$DT/qm215-cats22-overlay.dts.tmp"
+"$OUT/scripts/dtc/dtc" -q -@ -I dts -O dtb -o "$OUT/$DTS/$DT/qm215-cats22-overlay.dtbo" \n    "$OUT/$DTS/$DT/qm215-cats22-overlay.dts.tmp"
 ls -l "$OUT/arch/arm64/boot/Image.gz"
 ls -l "$OUT/arch/arm64/boot/dts/$DT"/qm215.dtb "$OUT/arch/arm64/boot/dts/$DT"/qm215-cats22-overlay.dtbo
