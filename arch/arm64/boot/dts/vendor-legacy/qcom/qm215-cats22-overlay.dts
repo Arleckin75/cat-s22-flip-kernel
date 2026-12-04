@@ -1209,6 +1209,18 @@
 			};
 
 			/* speaker smart PA, as in the stock V30 dtbo (aw88xxx_smartpa@34) */
+			wusb3801@60 {
+				compatible = "qcom,wusb3801";
+				reg = <0x60>;
+				interrupt-parent = <&tlmm>;
+				interrupts = <17 0>;
+				interrupt-names = "wusb3801_int_irq";
+				wusb3801,irq-gpio = <&tlmm 17 0>;
+				wusb3801,init-mode = <0x24>;
+				wusb3801,host-current = <1>;
+				wusb3801,drp-toggle-time = <40>;
+			};
+
 			aw881xx_smartpa@34 {
 				compatible = "awinic,aw881xx_smartpa";
 				reg = <0x34>;
