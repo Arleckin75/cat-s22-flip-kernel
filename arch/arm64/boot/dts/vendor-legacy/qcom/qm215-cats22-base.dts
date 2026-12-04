@@ -24,6 +24,45 @@
 	cont_splash_mem2: splash_region@91300000 {
 		reg = <0x0 0x91300000 0x0 0x100000>;
 	};
+
+	/* as in the stock V30 DT: keeps the log of a crash across the reboot */
+	ramoops_mem: ramoops_region@91400000 {
+		compatible = "ramoops";
+		reg = <0x0 0x91400000 0x0 0x100000>;
+		console-size = <0x20000>;
+		record-size = <0x20000>;
+		pmsg-size = <0x20000>;
+		ftrace-size = <0x0>;
+	};
+};
+
+/*
+ * msm8937.dtsi gives first-stage init a vendor fstab entry and vbmeta list for
+ * a non-dynamic layout (/dev/block/.../by-name/vendor). The S22 has vendor in
+ * super, so init waits for a device that never appears and reboots to the
+ * bootloader. Stock V30 has neither node: init then uses the ramdisk fstab.
+ */
+&firmware {
+	android {
+		/delete-node/ vbmeta;
+		/delete-node/ fstab;
+	};
+};
+
+/*
+ * Main panel DSI0 as in the stock V30 QM215 DT: the PHY regulator in LDO mode
+ * (the generic msm8937 setting is DCDC; on 4.19 with DCDC the panel answered
+ * LP commands but showed no image), and the panel vdd from L17, which
+ * qm215-pm8916.dtsi deletes.
+ */
+&mdss_dsi0 {
+	vdd-supply = <&pm8916_l17>;
+	qcom,regulator-ldo-mode;
+};
+
+/* Stock L17 range: the panels ask for 2.85 V (3.0 V minimum rejected it) */
+&pm8916_l17 {
+	regulator-min-microvolt = <2800000>;
 };
 
 &tlmm {
