@@ -8,6 +8,7 @@
  *  - mdss_spi_active / mdss_spi_suspend, cover SPI panel pin states
  *    (the overlay extends them with GPIO 124 and GPIO 12);
  *  - hall_sensor_int_default, the lid sensor interrupt pin (GPIO 44).
+ * It also adds the CPU frequency plan of the S22's speed bin (see &apsscc).
  */
 
 #include "qm215.dts"
@@ -58,6 +59,23 @@
 &mdss_dsi0 {
 	vdd-supply = <&pm8916_l17>;
 	qcom,regulator-ldo-mode;
+};
+
+/*
+ * CPU frequency plan for speed bin 2, the bin fused in the S22's QM215. The
+ * QM215 DT has only a speed bin 0 table, so the CPU clock driver failed to
+ * probe and cpufreq never started (the cores stayed at the bootloader rate).
+ * Up to 1305.6 MHz as stock V30 ran (its qcom,cpufreq-table, also in
+ * qm215.dtsi); corners as in the CPR corner-frequency map (corner 3 =
+ * 1248 MHz, corner 4 = 1305.6 MHz), like the 8917 speed bin 3 plan.
+ */
+&apsscc {
+	qcom,speed2-bin-v0-c1 =
+		<          0 0>,
+		<  960000000 1>,
+		< 1094400000 2>,
+		< 1248000000 3>,
+		< 1305600000 4>;
 };
 
 /* Stock L17 range: the panels ask for 2.85 V (3.0 V minimum rejected it) */

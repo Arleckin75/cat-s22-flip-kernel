@@ -1021,6 +1021,8 @@ static int cpucc_driver_probe(struct platform_device *pdev)
 				 prop_name);
 		if (ret) {
 			dev_err(&pdev->dev, "Didn't get c0 speed bin\n");
+			snprintf(prop_name, ARRAY_SIZE(prop_name),
+					"qcom,speed0-bin-v0-%s", "c0");
 			ret = cpucc_clk_get_fmax_vdd_class(pdev,
 				(struct clk_init_data *)
 				apcs_mux_c0_clk.clkr.hw.init,
@@ -1040,6 +1042,8 @@ static int cpucc_driver_probe(struct platform_device *pdev)
 				 prop_name);
 	if (ret) {
 		dev_err(&pdev->dev, "Didn't get c1 speed bin\n");
+		snprintf(prop_name, ARRAY_SIZE(prop_name),
+				"qcom,speed0-bin-v0-%s", "c1");
 		ret = cpucc_clk_get_fmax_vdd_class(pdev,
 				(struct clk_init_data *)
 				apcs_mux_c1_clk.clkr.hw.init,
@@ -1059,6 +1063,8 @@ static int cpucc_driver_probe(struct platform_device *pdev)
 				 prop_name);
 		if (ret) {
 			dev_err(&pdev->dev, "Didn't get cci speed bin\n");
+			snprintf(prop_name, ARRAY_SIZE(prop_name),
+					"qcom,speed0-bin-v0-%s", "cci");
 			ret = cpucc_clk_get_fmax_vdd_class(pdev,
 				(struct clk_init_data *)
 				apcs_mux_cci_clk.clkr.hw.init,
