@@ -2,3 +2,7 @@
 # Generated files
 #
 x509_certificate_list
+
+# CAT V30 module-signing certificate: extract it from your own stock kernel,
+# never commit it (see README.md)
+cat-s22-v30-module-signing.pem
