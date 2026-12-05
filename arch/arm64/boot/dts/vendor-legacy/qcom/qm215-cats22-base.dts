@@ -8,7 +8,8 @@
  *  - mdss_spi_active / mdss_spi_suspend, cover SPI panel pin states
  *    (the overlay extends them with GPIO 124 and GPIO 12);
  *  - hall_sensor_int_default, the lid sensor interrupt pin (GPIO 44).
- * It also adds the CPU frequency plan of the S22's speed bin (see &apsscc).
+ * It also adds the CPU frequency plan of the S22's speed bin (see &apsscc)
+ * and the GPU bus scaling OPP table (see &msm_bus).
  */
 
 #include "qm215.dts"
@@ -76,6 +77,33 @@
 		< 1094400000 2>,
 		< 1248000000 3>,
 		< 1305600000 4>;
+};
+
+/*
+ * GPU bus scaling. On 4.19 kgsl gives the bus monitor device (kgsl-busmon) an
+ * OPP table of the GPU frequencies before it starts the gpubw_mon devfreq;
+ * msm8917-gpu.dtsi has none (4.9 did not need one), so kgsl logged "Bus
+ * scaling not enabled" and the GPU's DDR vote stayed fixed per power level.
+ * All QM215 GPU frequencies (qm215.dtsi, speed bins 0-3); kgsl disables the
+ * ones not in the fused bin's power levels.
+ */
+&soc {
+	s22_gpu_opp_table: s22-gpu-opp-table {
+		compatible = "operating-points-v2";
+
+		opp-598000000 { opp-hz = /bits/ 64 <598000000>; };
+		opp-523200000 { opp-hz = /bits/ 64 <523200000>; };
+		opp-500000000 { opp-hz = /bits/ 64 <500000000>; };
+		opp-484800000 { opp-hz = /bits/ 64 <484800000>; };
+		opp-465000000 { opp-hz = /bits/ 64 <465000000>; };
+		opp-400000000 { opp-hz = /bits/ 64 <400000000>; };
+		opp-270000000 { opp-hz = /bits/ 64 <270000000>; };
+		opp-19200000 { opp-hz = /bits/ 64 <19200000>; };
+	};
+};
+
+&msm_bus {
+	operating-points-v2 = <&s22_gpu_opp_table>;
 };
 
 /* Stock L17 range: the panels ask for 2.85 V (3.0 V minimum rejected it) */
