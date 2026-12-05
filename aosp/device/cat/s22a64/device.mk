@@ -585,9 +585,21 @@ MITHORIUM_PRODUCT_PACKAGES += \
     subsystem_state_notifier
 endif
 
-# Not in AOSP: the CAF telephony libraries (ims-ext-common,
-# qti-telephony-*, telephony-ext boot jar; LineageOS vendor/qcom/opensource);
-# IMS is a later stage.
+# S22: the CAF telephony libraries the Qualcomm IMS, QtiTelephonyService and
+# qcrilmsgtunnel apps load (LineageOS vendor/codeaurora/telephony, put into
+# the source tree on the build host only; module names prefixed there, as
+# device/cat/s22/ims defines the same names from the stock V30 jars).
+# telephony-ext (a boot jar in Mi-Thorium) is left out: none of these apps
+# uses it.
+ifneq ($(TARGET_HAS_NO_RADIO),true)
+MITHORIUM_PRODUCT_PACKAGES += \
+    s22a64_caf_ims-ext-common \
+    ims_ext_common.xml \
+    s22a64_caf_qti-telephony-hidl-wrapper \
+    qti_telephony_hidl_wrapper.xml \
+    s22a64_caf_qti-telephony-utils \
+    qti_telephony_utils.xml
+endif
 
 # Thermal
 ifneq ($(TARGET_DISABLE_QTI_THERMAL_HAL),true)

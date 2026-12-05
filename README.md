@@ -11,13 +11,13 @@ community GPL trees. Licensed GPL-2.0 (see `COPYING`).
 |---|---|---|---|
 | `s22-4.9` | [axelwar716/cat-shit22-kernel](https://github.com/axelwar716/cat-shit22-kernel) `stock-stable-5` (msm89x7-mainline msm-4.9), full history | arm (32-bit) | drop-in for the stock V30 kernel, loads the vendor modules; current Android 16 ROM |
 | `s22-4.19` | [ajimsjames/kernel_msm-4.19](https://github.com/ajimsjames/kernel_msm-4.19) `cats22-4.19` at 42b8d6e, on a snapshot of Mi-Thorium kernel_msm-4.19 | arm64 | upstream import, kept as is |
-| `develop` | `s22-4.19` + the S22 drivers from `s22-4.9` + our fixes, and `aosp/` (the Android side of the 64-bit build) | arm64 | work toward Android 17 (64-bit kernel, BPF JIT) |
+| `main` (default) | `s22-4.19` + the S22 drivers from `s22-4.9` + our fixes, and `aosp/` (the Android side of the 64-bit build) | arm64 | work toward Android 17 (64-bit kernel, BPF JIT) |
 
-Status (2026-12-05): `develop` boots arm64 AOSP 16 (product `aosp_cat_s22a64`,
+Status (2026-12-05): `main` boots arm64 AOSP 16 (product `aosp_cat_s22a64`,
 see `aosp/`) to the lock screen with SELinux permissive; the other branches
 are imported as published.
 
-## This branch (`develop`)
+## This branch (`main`)
 
 Built with `build_cats22.sh` (AOSP clang r547379): `Image.gz`, the S22 base
 DTB `qm215-cats22-base.dtb` and the overlay `qm215-cats22-overlay.dtbo`;
@@ -55,9 +55,10 @@ commit message.
 | `aosp/` files written for this project | Apache-2.0 (SPDX headers) |
 | `aosp/device/cat/s22a64/device.mk`, `vendor/cat/lineage-compat/mkdir*` | Apache-2.0, adapted from LineageOS / Mi-Thorium (headers kept) |
 
-The repository stays private: the s22-4.9 branch carries CAT's V30
-module-signing certificate in `certs/`, and the 64-bit build depends on
-proprietary parts listed below.
+CAT's V30 module-signing certificate is not in this repository: the
+`s22-4.9` branch dropped it in f3edc8723 (it stays in the upstream history
+that branch imports). The 64-bit build depends on the proprietary parts
+listed below; none of them is in this repository.
 
 ## Still taken from stock V30 (for the 64-bit build)
 

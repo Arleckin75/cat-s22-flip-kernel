@@ -33,7 +33,7 @@ include device/xiaomi/mithorium-common/BoardConfigCommon.mk
 TARGET_BOOTLOADER_BOARD_NAME := QM215
 TARGET_NO_BOOTLOADER := true
 
-# Kernel 4.19 (Arleckin75/cat-s22-flip-kernel, branch develop): Image.gz with
+# Kernel 4.19 (Arleckin75/cat-s22-flip-kernel, branch main): Image.gz with
 # the base DTB appended, as the CAT bootloader starts an arm64 Image.gz only
 # with an appended DTB; the same DTB also goes into the v2 header section.
 TARGET_PREBUILT_KERNEL := $(DEVICE_PATH)/prebuilt/Image.gz-dtb
