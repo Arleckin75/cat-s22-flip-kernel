@@ -12,10 +12,11 @@ CAT/Bullitt так и не опубликовали исходники ядра 
 |---|---|---|---|
 | `s22-4.9` | [axelwar716/cat-shit22-kernel](https://github.com/axelwar716/cat-shit22-kernel) `stock-stable-5` (msm89x7-mainline msm-4.9), с полной историей | arm (32 бита) | замена стокового ядра V30, загружает модули vendor; текущая прошивка Android 16 |
 | `s22-4.19` | [ajimsjames/kernel_msm-4.19](https://github.com/ajimsjames/kernel_msm-4.19) `cats22-4.19` на 42b8d6e, поверх снимка Mi-Thorium kernel_msm-4.19 | arm64 | импорт как есть |
-| `main` (основная) | `s22-4.19` + драйверы S22 из `s22-4.9` + наши исправления, и `aosp/` (Android-часть 64-битной сборки) | arm64 | работа к Android 17 (64-битное ядро, BPF JIT) |
+| `main` (основная) | `s22-4.19` + драйверы S22 из `s22-4.9` + наши исправления | arm64 | работа к Android 17 (64-битное ядро, BPF JIT) |
 
 Состояние (2026-12-05): `main` загружает arm64 AOSP 16 (продукт
-`aosp_cat_s22a64`, см. `aosp/`) до экрана блокировки при SELinux permissive;
+`aosp_cat_s22a64` — 64-битная прошивка в работе в [cat-s22-flip-aosp-go](https://github.com/Arleckin75/cat-s22-flip-aosp-go),
+`device/cat/s22a64`) до экрана блокировки при SELinux permissive;
 остальные ветки импортированы в опубликованном виде.
 
 ## Эта ветка (`main`)
@@ -52,7 +53,6 @@ memshare/sharedmem (hyp_assign -95), светодиоды qpnp (-10), звук, 
 | Батарея | `ACC_IBAT_ROWS` 4 → 6 для профиля батареи S22 |
 | Дерево устройств | базовый DTB S22 с метками для оверлея; значения стокового V30: области заставки, ramoops по 0x91400000, без fstab в DT, регулятор DSI PHY основной панели в режиме LDO, питание панели от L17 (2,8–3,3 В); оверлей с усилителем aw881xx, собирается dtc из дерева |
 | Сборка | `build_cats22.sh` (переносимый, только деревья S22), `mkboot_cats22.sh` (boot.img с заголовком v2 и dtbo.img, адреса выше ядра arm64) |
-| Android-часть | `aosp/`: дерево устройства `device/cat/s22a64`, `vendor/cat/lineage-compat`, скрипты сервера сборки, `aosp/docs/S22A64.ru.md` (см. `aosp/README.md`) |
 
 ## Лицензии
 
@@ -60,22 +60,21 @@ memshare/sharedmem (hyp_assign -95), светодиоды qpnp (-10), звук, 
 | --- | --- |
 | Ядро, включая импортированное дерево устройств, techpack и драйверы S22 из `s22-4.9` | GPL-2.0 (`COPYING`, заголовки SPDX в файлах) |
 | Драйвер Wi-Fi prima (`drivers/staging/prima`) | как указано в его файлах (разрешение в стиле ISC от Qualcomm Atheros) |
-| Файлы `aosp/`, написанные для этого проекта | Apache-2.0 (заголовки SPDX) |
-| `aosp/device/cat/s22a64/device.mk`, `vendor/cat/lineage-compat/mkdir*` | Apache-2.0, адаптированы из LineageOS / Mi-Thorium (заголовки сохранены) |
 
 Сертификата подписи модулей CAT V30 в репозитории нет: ветка `s22-4.9`
 удалила его в f3edc8723 (он остаётся в истории upstream, которую эта ветка
-импортирует). 64-битная сборка зависит от закрытых частей, перечисленных
-ниже; ни одной из них в репозитории нет.
+импортирует).
 
-## Что пока ещё берётся из стокового V30 (для 64-битной сборки)
+Android-часть 64-битной сборки (`device/cat/s22a64`,
+`vendor/cat/lineage-compat`, скрипты сервера сборки, `docs/S22A64.ru.md`)
+перенесена в [cat-s22-flip-aosp-go](https://github.com/Arleckin75/cat-s22-flip-aosp-go) 2026-12-05 (до 306c7b10b
+она была здесь в `aosp/`). Что она берёт из стокового V30 и из Mi-Thorium
+(HAL keymaster и gatekeeper, блобы `vendor` Qualcomm/Xiaomi), перечислено в
+её `docs/S22A64.ru.md`.
+
+## Что пока ещё берётся из стокового V30 (этим ядром)
 
 | Что | Откуда |
 | --- | --- |
-| HAL keymaster 4.0 и gatekeeper, 32 бита: `android.hardware.keymaster@4.0-service-qti`, `android.hardware.gatekeeper@1.0-service-qti` (+ их `.rc`), `android.hardware.gatekeeper@1.0-impl-qti.so`, `gatekeeper.msm8937.so`, `libqtikeymaster4.so`, `libkeymasterdeviceutils.so`, `libkeymasterutils.so`, `libqcbor.so`, `libQSEEComAPI.so` | копируются из собственного `vendor` V30 сборщика при сборке (`aosp/host-scripts/s22a64_install_stock_km.sh`), никогда не коммитятся; HAL Mi-Thorium не работают с доверенной ОС S22 |
-| Загрузчик, TrustZone и её приложения (включая раздел `keymaster`), RPM, SBL, прошивка модема (`modem`), DSP, `persist` | остаются на телефоне без изменений; 64-битная сборка их не заменяет |
+| Загрузчик, TrustZone и её приложения (включая раздел `keymaster`), RPM, SBL, прошивка модема (`modem`), DSP, `persist` | остаются на телефоне без изменений; ядро ими пользуется (прошивки модема, DSP и Wi-Fi загружаются с разделов телефона) |
 | Значения в дереве устройств S22 (области заставки, ramoops, регулятор панели) | взяты из стокового DT V30; стоковых файлов нет |
-
-Не из стока, но тоже закрытые: блобы `vendor` Qualcomm/Xiaomi из Mi-Thorium
-(`vendor/xiaomi/mithorium-common*`) и микрокод Adreno 308
-(`vendor/xiaomi/Mi8937`); кладутся в дерево Android только на сервере сборки.

@@ -1,8 +1,0 @@
-# Stock V30 keymaster/gatekeeper files are copied on the build host only.
-device/cat/s22a64/keymaster/*
-!device/cat/s22a64/keymaster/Android.bp
-!device/cat/s22a64/keymaster/manifest.xml
-# Kernel images are built from this repository, not stored.
-device/cat/s22a64/prebuilt/
-!device/cat/s22a64/Android.bp
-!vendor/cat/lineage-compat/Android.bp
