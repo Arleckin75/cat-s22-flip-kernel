@@ -26,10 +26,15 @@ DTB `qm215-cats22-base.dtb` and the overlay `qm215-cats22-overlay.dtbo`;
 Tested on the phone: boot, adb, eMMC, keypad, touch, lid sensor, main display
 and backlight, cover display and backlight (test pattern on fb2 with the lid
 closed), ramoops (recovery, 2026-12-04); full Android boot to the lock screen,
-FBE `/data` with the stock keymaster (2026-12-05). Not working or not tested
+FBE `/data` with the stock keymaster, Wi-Fi (pronto, built into the kernel:
+connects to a 2.4 GHz WPA2 network) (2026-12-05). Not working or not tested
 yet: the cover with the Android cover app, camera flash (probe -22), wusb3801
 (deferred), eMMC inline crypto (-19), memshare/sharedmem (hyp_assign -95),
-qpnp LEDs (-10), audio, Wi-Fi/BT, camera, charging, mobile network.
+qpnp LEDs (-10), audio, Bluetooth, camera, charging, mobile network.
+
+Kernel builds that are shared get a tag on the commit they are built from,
+with the image hashes in the tag message: `s22a64-kernel-2026-12-05`
+(4.19.325-cip136-st20cats22flip-g180d96ffc63a, boots Android on the phone).
 
 ## Changes on top of `s22-4.19`
 

@@ -24,6 +24,12 @@ done
 #    list in ~/scripts/s22a64_drop_prebuilts.txt
 python3 ~/scripts/s22a64_drop_prebuilts.py \
     $T/vendor/xiaomi/mithorium-common-4.19/Android.bp ~/scripts/s22a64_drop_prebuilts.txt
+# 3b. The 64-bit IMS JNI libraries share their names with the 32-bit CAT ones
+#     of the ROM (device/cat/s22/ims): give them s22a64_ names (stem kept)
+python3 ~/scripts/s22a64_ims_jni.py \
+    $T/vendor/xiaomi/mithorium-common-4.19/Android.bp \
+    ~/mithorium/vendor-4.19-Android.bp.orig \
+    $T/vendor/xiaomi/mithorium-common-4.19/mithorium-common-4.19-vendor.mk
 # 4. mithorium.mk puts telephony-ext (CAF / LineageOS framework jar, absent
 #    here) into PRODUCT_BOOT_JARS: the boot classpath then fails.
 python3 - $T/device/xiaomi/mithorium-common/mithorium.mk <<'PY'
