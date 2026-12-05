@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: Apache-2.0
 # Copy the stock V30 keymaster 4.0 / gatekeeper files (32-bit) from the
 # builder's own V30 vendor tree next to device/cat/s22a64/keymaster/Android.bp
 # in ~/aosp16. CAT/Qualcomm files: host only, never in the repository.

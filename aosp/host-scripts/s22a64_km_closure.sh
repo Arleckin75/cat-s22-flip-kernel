@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: Apache-2.0
 # Dependency closure of the stock V30 keymaster 4.0 / gatekeeper services
 # (32-bit) against what the s22a64 image already has.
 V=~/stock/aosp16-package/vendor-tree

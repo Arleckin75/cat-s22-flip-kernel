@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: Apache-2.0
 # Put the CAF telephony libraries the Qualcomm telephony apps need
 # (ims-ext-common, qti-telephony-utils, qti-telephony-hidl-wrapper) from
 # LineageOS/android_vendor_codeaurora_telephony lineage-23.0 (BSD-3 Linux

@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: Apache-2.0
 # Put the LineageOS radio config wrapper and its backend interfaces
 # (LineageOS/android_hardware_lineage_interfaces, lineage-23.0, Apache-2.0;
 # only _backend/{Android.bp,current.txt,radio/config/1.0,1.1} and

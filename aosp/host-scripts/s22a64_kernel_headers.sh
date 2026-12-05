@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: Apache-2.0
 # Kernel UAPI headers of the S22 kernel 4.19 (branch main) for the arm64
 # vendor (aosp_cat_s22a64): headers_install, then the cleanup LineageOS does
 # (vendor/lineage/tools/clean_headers.sh: bionic's clean_header.py -u on the

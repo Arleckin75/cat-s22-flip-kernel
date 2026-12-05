@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: Apache-2.0
 # Move the LineageOS checkouts of ~/mithorium/deps2 into ~/aosp16 at the same
 # relative paths; refuses if a target already exists.
 set -eu

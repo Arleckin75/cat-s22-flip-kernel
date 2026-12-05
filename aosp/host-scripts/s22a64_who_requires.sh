@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: Apache-2.0
 # Who requests configstore@1.1-service and the modules no makefile lists.
 cd ~/aosp16 || exit 1
 D="device hardware/qcom-caf hardware/mithorium vendor/qcom vendor/xiaomi vendor/cat build/make/target"

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
 # Build the full arm64 target aosp_cat_s22a64 (kernel 4.19, own vendor from
 # the Mi-Thorium common tree): boot.img, recovery.img, super.img (system +
 # vendor). Own OUT_DIR, so the ROM build in ~/aosp16/out is not touched.

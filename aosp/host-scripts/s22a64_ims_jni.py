@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Give the Mi-Thorium 64-bit IMS JNI libraries (libimsmedia_jni,
 libimscamera_jni) s22a64_ module names, keeping the file names with `stem`.
 

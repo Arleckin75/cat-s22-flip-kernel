@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: Apache-2.0
 # Replace ~/aosp16/hardware/lineage/compat (a full copy of the LineageOS repo,
 # whose other shims need LineageOS-only modules such as libgui_vendor) by the
 # two parts s22a64 needs: the radio config c_shim libraries (libril-qc-hal-qmi)

@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: Apache-2.0
 # Put the four Mi8937 device blobs s22a64 needs into ~/aosp16/vendor/xiaomi/Mi8937
 # (host only, never published): gatekeeper.msm8937 and keystore.msm8937 (QSEE
 # HAL modules, lib64) and the Adreno 308 microcode a300_pfp/pm4.fw. Source:

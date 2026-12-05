@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: Apache-2.0
 # List NEEDED libraries of the built s22a64 vendor/system ELF files that are not
 # installed anywhere in the image (lib, lib64, apex libs), with who needs them.
 P=~/aosp16/out-s22a64/target/product/s22a64

@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: Apache-2.0
 # Local fixups of the Mi-Thorium / LineageOS dependencies in ~/aosp16 for
 # aosp_cat_s22a64 on plain AOSP 16 (host only, not published). Re-runnable.
 set -eu

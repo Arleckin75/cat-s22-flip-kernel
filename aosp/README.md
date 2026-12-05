@@ -9,7 +9,7 @@ here, next to the kernel it is made for, and not in the public ROM repository
 | --- | --- |
 | `device/cat/s22a64/` | `device/cat/s22a64/` |
 | `vendor/cat/lineage-compat/` | `vendor/cat/lineage-compat/` |
-| `host-scripts/` | `~/scripts/` on the build host |
+| `host-scripts/` | `~/scripts/` on the build host: the build script, the scripts that put the dependencies into the tree and fix them up, and their lists (`s22a64_drop_prebuilts.txt`, `s22a64_ignore.txt`) |
 | `docs/S22A64.md`, `docs/S22A64.ru.md` | description, state, dependencies (English, Russian) |
 
 Stock CAT files (`device/cat/s22a64/keymaster/*` except `Android.bp` and

@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: Apache-2.0
 # For each module name in the list file, report which Android.bp/.mk in the
 # Qualcomm/Mi-Thorium trees defines it, or NOT IN TREE.
 cd ~/aosp16 || exit 1
