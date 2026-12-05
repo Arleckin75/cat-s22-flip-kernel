@@ -38,3 +38,16 @@ the cover with the Android cover app, camera flash (probe
 -22), wusb3801 (deferred), eMMC inline crypto (-19), memshare/sharedmem
 (hyp_assign -95), qpnp LEDs (-10), audio, Wi-Fi/BT, camera, charging, a full
 Android boot.
+
+## Android side (`aosp/`)
+
+`aosp/` holds the Android device tree that runs on this kernel: product
+`aosp_cat_s22a64` (`device/cat/s22a64`, arm64 AOSP 16 with an own vendor from
+the Mi-Thorium msm8937 trees), `vendor/cat/lineage-compat`, the build host
+scripts and `aosp/docs/S22A64.md` (Russian: `S22A64.ru.md`). See
+`aosp/README.md`.
+
+Tested on the phone (2026-12-05, SELinux permissive): full Android boot to
+the lock screen, FBE with the stock V30 keymaster 4.0, no out-of-memory
+crashes. Not working or not tested yet: mobile network (fixes built, not yet
+flashed), audio, sensors, enforcing mode.
