@@ -27,10 +27,11 @@ Tested on the phone: boot, adb, eMMC, keypad, touch, lid sensor, main display
 and backlight, cover display and backlight (test pattern on fb2 with the lid
 closed), ramoops (recovery, 2026-12-04); full Android boot to the lock screen,
 FBE `/data` with the stock keymaster, Wi-Fi (pronto, built into the kernel:
-connects to a 2.4 GHz WPA2 network) (2026-12-05). Not working or not tested
-yet: the cover with the Android cover app, camera flash (probe -22), wusb3801
-(deferred), eMMC inline crypto (-19), memshare/sharedmem (hyp_assign -95),
-qpnp LEDs (-10), audio, Bluetooth, camera, charging, mobile network.
+connects to a 2.4 GHz WPA2 network), loudspeaker through the aw881xx PA,
+main microphone, Bluetooth A2DP audio, charging (2026-12-05). Not working or
+not tested yet: the cover with the Android cover app, camera flash (probe
+-22), wusb3801 (deferred), eMMC inline crypto (-19), memshare/sharedmem
+(hyp_assign -95), qpnp LEDs (-10), earpiece and calls, camera, mobile network.
 
 Kernel builds that are shared get a tag on the commit they are built from,
 with the image hashes in the tag message: `s22a64-kernel-2026-12-05`
@@ -45,7 +46,7 @@ commit message.
 | --- | --- |
 | Clean-up | KernelSU removed; unsafe workarounds reverted (check_copy_size, do_open_execat, battery temperature rescaling, `/dev/fb*` 0666); PSI kept enabled; no VT, framebuffer console or ACM gadget |
 | Imports | device tree `kernel_devicetree_msm-4.19` (ajimsjames, f308016e) into `arch/arm64/boot/dts/vendor-legacy`; audio techpack (Mi-Thorium, 625b3e5d); camera techpacks (Mi-Thorium, a7241366 and 1f56a74e); Wi-Fi driver prima (Mi-Thorium, 7fbe512f) into `drivers/staging/prima`; Xiaomi DTS subdirectories dropped |
-| From `s22-4.9` | Android switch class; hall lid sensor (`SW_LID`); keypad scanning and debounce, input device name; GPIO keypad backlight; aw881xx speaker PA and AW8155 hearing-aid coil control (instead of aw8896); speaker PA and HAC control in the msm8952 machine driver; SPI cover display (fbdev) adapted to the 4.19 mdss API, backlight follows the level, restored when the panel turns on; camera flash torch (FL_EN only); `dual_role_usb` class; wusb3801 Type-C controller |
+| From `s22-4.9` | Android switch class; hall lid sensor (`SW_LID`); keypad scanning and debounce, input device name; GPIO keypad backlight; aw881xx speaker PA and AW8155 hearing-aid coil control (instead of aw8896); speaker PA (codec of the quinary MI2S link named in the device tree, in both msm8952 machine drivers) and HAC control in the msm8952 machine driver; SPI cover display (fbdev) adapted to the 4.19 mdss API, backlight follows the level, restored when the panel turns on; camera flash torch (FL_EN only); `dual_role_usb` class; wusb3801 Type-C controller |
 | Battery | `ACC_IBAT_ROWS` 4 → 6 for the S22 battery profile |
 | Device tree | S22 base DTB with the labels the overlay needs; stock V30 values: splash regions, ramoops at 0x91400000, no fstab in the DT, main panel DSI PHY regulator in LDO mode with panel vdd from L17 (2.8–3.3 V); overlay with the aw881xx PA, built with the tree dtc |
 | Build | `build_cats22.sh` (portable, S22 device trees only), `mkboot_cats22.sh` (boot.img header v2 and dtbo.img, addresses above the arm64 kernel) |

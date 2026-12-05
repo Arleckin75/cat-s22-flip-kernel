@@ -3423,6 +3423,7 @@ static struct snd_soc_card *msm8952_populate_sndcard_dailinks(
 {
 	struct snd_soc_card *card = &bear_card;
 	struct snd_soc_dai_link *dailink;
+	const char *quin_codec, *quin_dai;
 	int i, len1;
 
 	card->name = dev_name(dev);
@@ -3474,6 +3475,18 @@ static struct snd_soc_card *msm8952_populate_sndcard_dailinks(
 				__func__);
 		memcpy(dailink + len1, msm8952_quin_dai_link,
 				sizeof(msm8952_quin_dai_link));
+		/*
+		 * A board with an amplifier on quinary MI2S names its codec,
+		 * e.g. the CAT S22 Flip speaker PA: "aw881xx_smartpa.5-0034"
+		 * with DAI "aw881xx-aif-5-34" (as in msm8952-dai-links.c).
+		 */
+		if (!of_property_read_string(dev->of_node,
+				"cat,quin-mi2s-codec-name", &quin_codec) &&
+		    !of_property_read_string(dev->of_node,
+				"cat,quin-mi2s-codec-dai-name", &quin_dai)) {
+			dailink[len1].codec_name = quin_codec;
+			dailink[len1].codec_dai_name = quin_dai;
+		}
 		len1 += ARRAY_SIZE(msm8952_quin_dai_link);
 	}
 	if (of_property_read_bool(dev->of_node,
