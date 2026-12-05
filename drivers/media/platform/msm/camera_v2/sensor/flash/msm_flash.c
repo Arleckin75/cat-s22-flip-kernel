@@ -1159,6 +1159,16 @@ static int32_t msm_flash_get_dt_data(struct device_node *of_node,
 		fctrl->flash_driver_type = FLASH_DRIVER_I2C;
 	}
 
+	/*
+	 * The QM215 GPIO flash (qm215_gpio_flash.c) is always a GPIO flash. Its
+	 * device trees (CAF qm215-camera-sensor-qrd.dtsi, the CAT S22 Flip
+	 * overlay) give qcom,flash-type = <2>, the raw FLASH_DRIVER_GPIO value
+	 * that 4.9 read, which the mapping above turns into I2C; the QM215
+	 * probe then failed with -EINVAL and the camera had no flash.
+	 */
+	if (of_device_is_compatible(of_node, "qcom,qm215-gpio-flash"))
+		fctrl->flash_driver_type = FLASH_DRIVER_GPIO;
+
 	/* Read the flash and torch source info from device tree node */
 	rc = msm_flash_get_pmic_source_info(of_node, fctrl);
 	if (rc < 0) {
