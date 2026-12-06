@@ -54,6 +54,7 @@ commit message.
 | CPU frequency | the CPU clock driver failed to probe (no table for the S22's speed bin 2), so cpufreq never started: the base DTB adds the speed bin 2 plan (960–1305.6 MHz, the stock V30 frequencies, corners from the CPR map), and `clk-cpu-sdm_legacy` falls back to the speed bin 0 table when a bin has none |
 | GPU | an OPP table of the QM215 GPU frequencies on `kgsl-busmon` in the base DTB, which 4.19 kgsl needs to start GPU bus scaling (it logged "Bus scaling not enabled") |
 | Camera flash | `qcom,qm215-gpio-flash` nodes are always GPIO flashes: their device trees give `qcom,flash-type = <2>` (GPIO as 4.9 read it), which 4.19 mapped to I2C, so the flash probe failed with -22 |
+| Camera PM QoS | `msm_pm_qos_remove_request()` in the camera_v2 driver did not clear `qos_add_request_done`, so the next camera open skipped adding the request and `pm_qos_update_request()` hit a removed one (kernel WARN "called for unknown object" on every reopen); the flag is now cleared when the request is removed |
 | Device tree | S22 base DTB with the labels the overlay needs; stock V30 values: splash regions, ramoops at 0x91400000, no fstab in the DT, main panel DSI PHY regulator in LDO mode with panel vdd from L17 (2.8–3.3 V); overlay with the aw881xx PA, built with the tree dtc |
 | Build | `build_cats22.sh` (portable, S22 device trees only), `mkboot_cats22.sh` (boot.img header v2 and dtbo.img, addresses above the arm64 kernel) |
 
