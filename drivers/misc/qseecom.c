@@ -9,6 +9,7 @@
 #define pr_fmt(fmt) "QSEECOM: %s: " fmt, __func__
 
 #include <linux/kernel.h>
+#include <linux/atomic.h>
 #include <linux/slab.h>
 #include <linux/module.h>
 #include <linux/fs.h>
@@ -51,6 +52,46 @@
 #include <linux/cma.h>
 #include <linux/of_platform.h>
 #include <soc/qcom/qtee_shmbridge.h>
+
+/* Opt-in diagnostics only; never retry an application with a different ABI. */
+static bool scm_diag;
+module_param(scm_diag, bool, 0400);
+MODULE_PARM_DESC(scm_diag, "Log QSEE application-load metadata and SCM availability");
+
+/* Diagnostic transport experiment; the kernel and Android remain arm64. */
+static bool widevine_smc32;
+module_param(widevine_smc32, bool, 0400);
+MODULE_PARM_DESC(widevine_smc32, "Use SMC32 only for Widevine APP_START");
+
+static void qseecom_scm_diag_availability(void)
+{
+	static atomic_t done = ATOMIC_INIT(0);
+	static const u32 targets[] = {
+		SCM_SIP_FNID(SCM_SVC_INFO, 1),
+		SCM_SIP_FNID(SCM_SVC_INFO, 1) | BIT(30),
+		TZ_OS_APP_START_ID, TZ_OS_APP_START_ID | BIT(30),
+		TZ_OS_APP_LOOKUP_ID, TZ_OS_APP_LOOKUP_ID | BIT(30),
+	};
+	unsigned int idx;
+
+	if (!scm_diag || atomic_xchg(&done, 1))
+		return;
+
+	/* Query the complete owner/function ID, including its calling width.
+	 * This is only an INFO query: no alternate APP_START is issued.
+	 * Older firmware may not report Trusted OS availability reliably.
+	 */
+	for (idx = 0; idx < ARRAY_SIZE(targets); idx++) {
+		struct scm_desc probe = {0};
+		int ret;
+
+		probe.arginfo = SCM_ARGS(1);
+		probe.args[0] = targets[idx];
+		ret = scm_call2(SCM_SIP_FNID(SCM_SVC_INFO, 1), &probe);
+		pr_info("scm-diag availability target=%#x ret=%d available=%#llx\n",
+			targets[idx], ret, probe.ret[0]);
+	}
+}
 
 #define QSEECOM_DEV			"qseecom"
 #define QSEOS_VERSION_14		0x14
@@ -467,16 +508,21 @@ static void __qseecom_free_coherent_buf(uint32_t size,
 #define QSEECOM_SCM_EBUSY_WAIT_MS 30
 #define QSEECOM_SCM_EBUSY_MAX_RETRY 67
 
-static int __qseecom_scm_call2_locked(uint32_t smc_id, struct scm_desc *desc)
+static int __qseecom_scm_call2_locked_width(uint32_t smc_id,
+			struct scm_desc *desc, bool smc32)
 {
 	int ret = 0;
 	int retry_count = 0;
 
-	if (qseecom.support_bus_scaling)
+	if (qseecom.support_bus_scaling) {
+		if (smc32)
+			return scm_call2_32(smc_id, desc, true);
 		return scm_call2(smc_id, desc);
+	}
 
 	do {
-		ret = scm_call2_noretry(smc_id, desc);
+		ret = smc32 ? scm_call2_32(smc_id, desc, false) :
+			scm_call2_noretry(smc_id, desc);
 		if (ret == -EBUSY) {
 			mutex_unlock(&app_access_lock);
 			msleep(QSEECOM_SCM_EBUSY_WAIT_MS);
@@ -487,6 +533,11 @@ static int __qseecom_scm_call2_locked(uint32_t smc_id, struct scm_desc *desc)
 	} while (ret == -EBUSY &&
 			(retry_count++ < QSEECOM_SCM_EBUSY_MAX_RETRY));
 	return ret;
+}
+
+static int __qseecom_scm_call2_locked(uint32_t smc_id, struct scm_desc *desc)
+{
+	return __qseecom_scm_call2_locked_width(smc_id, desc, false);
 }
 
 static char *__qseecom_alloc_tzbuf(uint32_t size,
@@ -578,6 +629,8 @@ static int qseecom_scm_call2(uint32_t svc_id, uint32_t tz_cmd_id,
 		case QSEOS_APP_START_COMMAND: {
 			struct qseecom_load_app_ireq *req;
 			struct qseecom_load_app_64bit_ireq *req_64bit;
+			const char *app_name;
+			bool smc32;
 
 			smc_id = TZ_OS_APP_START_ID;
 			desc.arginfo = TZ_OS_APP_START_ID_PARAM_ID;
@@ -586,6 +639,7 @@ static int qseecom_scm_call2(uint32_t svc_id, uint32_t tz_cmd_id,
 				desc.args[0] = req->mdt_len;
 				desc.args[1] = req->img_len;
 				desc.args[2] = req->phy_addr;
+				app_name = req->app_name;
 			} else {
 				req_64bit =
 					(struct qseecom_load_app_64bit_ireq *)
@@ -593,9 +647,28 @@ static int qseecom_scm_call2(uint32_t svc_id, uint32_t tz_cmd_id,
 				desc.args[0] = req_64bit->mdt_len;
 				desc.args[1] = req_64bit->img_len;
 				desc.args[2] = req_64bit->phy_addr;
+				app_name = req_64bit->app_name;
 			}
+			/*
+			 * Match the complete app name; leave Keymaster and all
+			 * non-APP_START commands on their existing transport.
+			 */
+			smc32 = widevine_smc32 &&
+				!strncmp(app_name, "widevine", MAX_APP_NAME_SIZE);
+			qseecom_scm_diag_availability();
+			if (scm_diag)
+				pr_info_ratelimited("scm-diag APP_START qsee=%#x arginfo=%#x mdt=%llu img=%llu address_above_4g=%u\n",
+					qseecom.qsee_version, desc.arginfo,
+					desc.args[0], desc.args[1],
+					!!(desc.args[2] >> 32));
 			__qseecom_reentrancy_check_if_no_app_blocked(smc_id);
-			ret = __qseecom_scm_call2_locked(smc_id, &desc);
+			if (smc32)
+				pr_info_ratelimited("experiment: widevine APP_START uses SMC32\n");
+			ret = __qseecom_scm_call2_locked_width(smc_id, &desc,
+							      smc32);
+			if (scm_diag)
+				pr_info_ratelimited("scm-diag APP_START ret=%d response=%#llx/%#llx/%#llx\n",
+					ret, desc.ret[0], desc.ret[1], desc.ret[2]);
 			break;
 		}
 		case QSEOS_APP_SHUTDOWN_COMMAND: {
@@ -2904,6 +2977,12 @@ static int qseecom_load_app(struct qseecom_dev_handle *data, void __user *argp)
 			pr_err("cache operation failed %d\n", ret);
 			goto loadapp_err;
 		}
+
+		if (scm_diag)
+			pr_info_ratelimited("scm-diag app=%s arch=%u len=%zu nents=%u orig_nents=%u dma_is_phys=%u\n",
+				load_img_req.img_name, load_img_req.app_arch, len,
+				sgt->nents, sgt->orig_nents,
+				pa == sg_phys(sgt->sgl));
 
 		/*  SCM_CALL  to load the app and get the app_id back */
 		ret = qseecom_scm_call(SCM_SVC_TZSCHEDULER, 1, cmd_buf,

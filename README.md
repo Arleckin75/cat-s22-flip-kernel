@@ -13,9 +13,76 @@ community GPL trees. Licensed GPL-2.0 (see `COPYING`).
 | `s22-4.19` | [ajimsjames/kernel_msm-4.19](https://github.com/ajimsjames/kernel_msm-4.19) `cats22-4.19` at 42b8d6e, on a snapshot of Mi-Thorium kernel_msm-4.19 | arm64 | upstream import, kept as is |
 | `main` (default) | `s22-4.19` + the S22 drivers from `s22-4.9` + our fixes | arm64 | work toward Android 17 (64-bit kernel, BPF JIT) |
 
-Status (2026-12-05): `main` boots arm64 AOSP 16 (product `aosp_cat_s22a64`,
-the 64-bit ROM in progress in [cat-s22-flip-aosp-go](https://github.com/Arleckin75/cat-s22-flip-aosp-go), `device/cat/s22a64`) to the lock screen with SELinux permissive; the other branches
-are imported as published.
+Status (2026-12-10): the `main` kernel boots arm64 AOSP 17 (product
+`aosp_cat_s22a64`) with SELinux enforcing; Android policy is maintained in
+[cat-s22-flip-aosp-go](https://github.com/Arleckin75/cat-s22-flip-aosp-go).
+Widevine L1 is not working: application loading receives SCM busy and the
+plugin falls back to L3. This is separate from the corrected Android ION
+access rule. The other branches are imported as published.
+
+### QSEE diagnostics (tested on the phone)
+
+The QSEE instrumentation adds `qseecom.scm_diag=1`, disabled by default.
+It logs application-load sizes, scatterlist metadata and SCM results without
+buffer contents or physical addresses. Once per boot it queries INFO call
+availability for full SMC32/SMC64 IDs; older firmware may not report Trusted
+OS availability reliably. It does not change the load ABI or retries, and
+does not issue an alternate APP_START. Incremental compilation and boot
+packaging passed. Packaging preserves the installed AOSP 17 ramdisk, DTB
+and header fields, adding only the diagnostic kernel and command-line flag.
+The owner-approved boot passed the standard smoke test with enforcing,
+`RUNNING_UNLOCKED`, and a matching read-back hash. The Widevine buffer has
+one segment, equal DMA/physical addresses and no address above 4 GiB. INFO
+reports both SMC32 and SMC64 APP_START/LOOKUP IDs available; this does not
+prove that either application-load path works. APP_START still receives raw
+SCM busy (-12, mapped to -EBUSY), and Widevine falls back to L3. This is
+instrumentation, not an L1 fix. An additional Wi-Fi check initially caught
+Android disconnecting for a country-code update to BG; connectivity returned
+after a scan/wake, and three checks over ten seconds passed. Network settings
+were preserved; recovery while asleep was not established.
+
+
+### TrustZone log build (tested on the phone)
+
+The diagnostic boot enables `DEBUG_FS` and `MSM_TZ_LOG`, including
+Kconfig-selected block/Bluetooth debugfs and Qualcomm idle statistics. It
+retains QSEE instrumentation and does not change application-load ABI,
+SELinux policy, ramdisk or DTB. Compilation, packaging and phone read-back
+hash checks passed. The owner-approved boot passed the standard smoke test,
+real Messaging launch and connected Wi-Fi checks with enforcing and
+`RUNNING_UNLOCKED`. The TZ driver probes successfully and its diagnostic
+header is readable. An early ADB stream ended with code 255 and left a reader;
+that exact process was identified and stopped. A second boot without flashing
+then reproduced the Widevine failure with no competing readers. Bounded
+QSEE/TZ log reads returned no data, so these captures did not reveal the cause.
+Widevine still falls back to L3. Secure captures stay private. Manual camera,
+cover, audio and offline-charger checks were not repeated on this build.
+
+A read-only comparison confirmed that all 15 installed `widevine`/`cmnlib64`
+firmware files match V30. The current userspace Widevine/OEMCrypto/QSEE API
+binaries are arm64 Mi-Thorium components; the V30 DRM service and QSEE API
+are 32-bit. A recursive filesystem-name search found no separate
+`liboemcrypto.so` in the V30 vendor, system or product images (archive
+contents were not searched). Factory Widevine L1 was never verified, so L1
+support is not an established baseline and is not promised by this work.
+
+
+### Pending Widevine SMC32 experiment
+
+A separate, unflashed arm64 boot enables `qseecom.widevine_smc32=1`. The
+parameter is disabled by default and selects SMC32 only for APP_START of the
+exact application name `widevine`. Other applications and commands retain
+the negotiated transport; no global SCM version changes or second-ABI retry
+are introduced. The explicit SCM API rejects more than four register
+arguments or values above 32 bits instead of truncating them. Both QSEE
+bus-scaling retry paths retain their lock/retry behavior.
+
+Twenty-one host scenarios using the actual function bodies with mocked
+hardware passed, covering default transport, name isolation, bounds and
+retries. Kernel compilation and boot packaging passed; the config, ramdisk
+and DTB are unchanged, with the new boot parameter added. The decompressed
+kernel retains arm64 Image magic. This is not a confirmed L1 fix and has not
+been tested on the phone. The existing TZ-log boot remains installed.
 
 ## This branch (`main`)
 

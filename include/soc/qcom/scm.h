@@ -6,6 +6,7 @@
 #ifndef __MACH_SCM_H
 #define __MACH_SCM_H
 
+#include <linux/errno.h>
 #include <soc/qcom/qtee_shmbridge.h>
 
 #define SCM_SVC_BOOT			0x1
@@ -97,6 +98,7 @@ struct scm_desc {
 #define SCM_VERSION(major, minor) (((major) << 16) | ((minor) & 0xFF))
 extern int scm_call2(u32 cmd_id, struct scm_desc *desc);
 extern int scm_call2_noretry(u32 cmd_id, struct scm_desc *desc);
+extern int scm_call2_32(u32 cmd_id, struct scm_desc *desc, bool retry);
 extern int scm_call2_atomic(u32 cmd_id, struct scm_desc *desc);
 extern u32 scm_get_version(void);
 extern int scm_is_call_available(u32 svc_id, u32 cmd_id);
@@ -110,6 +112,11 @@ extern bool is_scm_armv8(void);
 extern struct mutex scm_lmh_lock;
 
 #else
+
+static inline int scm_call2_32(u32 cmd_id, struct scm_desc *desc, bool retry)
+{
+	return -EOPNOTSUPP;
+}
 
 static inline int scm_call2(u32 cmd_id, struct scm_desc *desc)
 {

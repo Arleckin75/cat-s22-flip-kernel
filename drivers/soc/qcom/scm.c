@@ -348,7 +348,8 @@ static int allocate_extra_arg_buffer(struct scm_desc *desc, gfp_t flags)
 	return 0;
 }
 
-static int __scm_call2(u32 fn_id, struct scm_desc *desc, bool retry)
+static int __scm_call2(u32 fn_id, struct scm_desc *desc, bool retry,
+		      bool force_smc32)
 {
 	int arglen = desc->arginfo & 0xf;
 	int ret, retry_count = 0;
@@ -361,7 +362,8 @@ static int __scm_call2(u32 fn_id, struct scm_desc *desc, bool retry)
 	if (ret)
 		return ret;
 
-	x0 = fn_id | scm_version_mask;
+	x0 = force_smc32 ? (fn_id & ~SMC64_MASK) :
+		fn_id | scm_version_mask;
 
 	trace_scm_call_start(x0, desc);
 	do {
@@ -372,7 +374,7 @@ static int __scm_call2(u32 fn_id, struct scm_desc *desc, bool retry)
 
 		desc->ret[0] = desc->ret[1] = desc->ret[2] = 0;
 
-		if (scm_version == SCM_ARMV8_64)
+		if (!force_smc32 && scm_version == SCM_ARMV8_64)
 			ret = __scm_call_armv8_64(x0, desc->arginfo,
 						  desc->args[0], desc->args[1],
 						  desc->args[2], desc->x5,
@@ -433,7 +435,7 @@ out:
  */
 int scm_call2(u32 fn_id, struct scm_desc *desc)
 {
-	return __scm_call2(fn_id, desc, true);
+	return __scm_call2(fn_id, desc, true, false);
 }
 EXPORT_SYMBOL(scm_call2);
 
@@ -445,9 +447,36 @@ EXPORT_SYMBOL(scm_call2);
  */
 int scm_call2_noretry(u32 fn_id, struct scm_desc *desc)
 {
-	return __scm_call2(fn_id, desc, false);
+	return __scm_call2(fn_id, desc, false, false);
 }
 EXPORT_SYMBOL(scm_call2_noretry);
+
+/**
+ * scm_call2_32() - Explicit SMC32 call with register-only arguments
+ * @fn_id: Function ID (the SMC64 bit is cleared for this invocation)
+ * @desc: Arguments; all must fit in 32 bits, with at most four arguments
+ * @retry: Whether to retry SCM busy, as scm_call2() does
+ *
+ * Does not change the negotiated calling convention of any other call.
+ * Extended argument buffers use the negotiated width and are not supported.
+ * Must be called from pre-emptible context, like scm_call2().
+ */
+int scm_call2_32(u32 fn_id, struct scm_desc *desc, bool retry)
+{
+	unsigned int idx, arglen;
+
+	if (!desc)
+		return -EINVAL;
+	arglen = desc->arginfo & 0xf;
+	if (arglen > N_REGISTER_ARGS)
+		return -EINVAL;
+	for (idx = 0; idx < arglen; idx++)
+		if (desc->args[idx] > U32_MAX)
+			return -ERANGE;
+
+	return __scm_call2(fn_id, desc, retry, true);
+}
+EXPORT_SYMBOL_GPL(scm_call2_32);
 
 /**
  * scm_call2_atomic() - Invoke a syscall in the secure world
