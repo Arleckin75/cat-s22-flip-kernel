@@ -13,7 +13,7 @@ community GPL trees. Licensed GPL-2.0 (see `COPYING`).
 | `s22-4.19` | [ajimsjames/kernel_msm-4.19](https://github.com/ajimsjames/kernel_msm-4.19) `cats22-4.19` at 42b8d6e, on a snapshot of Mi-Thorium kernel_msm-4.19 | arm64 | upstream import, kept as is |
 | `main` (default) | `s22-4.19` + the S22 drivers from `s22-4.9` + our fixes | arm64 | work toward Android 17 (64-bit kernel, BPF JIT) |
 
-Status (2026-12-10): the `main` kernel boots arm64 AOSP 17 (product
+Status (2026-12-12): the `main` kernel boots arm64 AOSP 17 (product
 `aosp_cat_s22a64`) with SELinux enforcing; Android policy is maintained in
 [cat-s22-flip-aosp-go](https://github.com/Arleckin75/cat-s22-flip-aosp-go).
 Widevine L1 is not working: application loading receives SCM busy and the
@@ -67,9 +67,9 @@ contents were not searched). Factory Widevine L1 was never verified, so L1
 support is not an established baseline and is not promised by this work.
 
 
-### Pending Widevine SMC32 experiment
+### Widevine SMC32 experiment (tested 2026-12-12)
 
-A separate, unflashed arm64 boot enables `qseecom.widevine_smc32=1`. The
+The owner-approved arm64 boot enables `qseecom.widevine_smc32=1`. The
 parameter is disabled by default and selects SMC32 only for APP_START of the
 exact application name `widevine`. Other applications and commands retain
 the negotiated transport; no global SCM version changes or second-ABI retry
@@ -81,8 +81,8 @@ Twenty-one host scenarios using the actual function bodies with mocked
 hardware passed, covering default transport, name isolation, bounds and
 retries. Kernel compilation and boot packaging passed; the config, ramdisk
 and DTB are unchanged, with the new boot parameter added. The decompressed
-kernel retains arm64 Image magic. This is not a confirmed L1 fix and has not
-been tested on the phone. The existing TZ-log boot remains installed.
+kernel retains arm64 Image magic. The phone test passed boot/smoke but did not fix L1: APP_START still returns
+-EBUSY and DRM falls back to L3. That experiment used boot `567fe61d…`; the later VINTF image is below.
 
 ## This branch (`main`)
 
@@ -149,3 +149,50 @@ gatekeeper HALs, Qualcomm/Xiaomi `vendor` blobs) is listed in its
 | --- | --- |
 | Bootloader, TrustZone and its apps (incl. the `keymaster` partition), RPM, SBL, modem firmware (`modem`), DSP, `persist` | left on the phone unchanged; the kernel uses them (modem, DSP and Wi-Fi firmware are loaded from the phone's partitions) |
 | Values in the S22 device tree (splash regions, ramoops, panel regulator, CPU frequency plan) | read from the stock V30 DT; no stock files |
+
+## Widevine SMC32 phone test (2026-12-12)
+
+With explicit owner approval, only boot image `567fe61d…` was flashed;
+the animation/performance super `5a944491…` and userdata were preserved.
+The phone booted, user 0 was RUNNING_UNLOCKED, SELinux Enforcing, and the
+standard smoke test passed (no SIM; telephony skipped). Readback matched
+the complete candidate boot hash and the opt-in flag was present.
+
+**L1 is still not working.** MediaDrm reports L3. Both original V30 ARM32
+and installed ARM64 QSEE loader probes return -1/errno 22; the kernel logs
+actual SMC32 APP_START, raw SCM -12 and mapped -EBUSY, matching the prior
+SMC64 failure. This experiment did not fix the load failure.
+
+A private process-local ioctl trace captured only the Widevine firmware
+load buffers. The V30 and donor buffers are identical (406,693 bytes,
+SHA256 `8258f901ce3691c4f6757c990e158b8cc1843efb3be21ac1bfed0d16e5b8c923`),
+with the same MDT length and ELF64 app architecture. This rules out a
+32/64 userspace difference in those captured bytes; it does not prove
+kernel cache coherency or firmware access to the mapped physical memory.
+No provision/license operation was requested by the probes. The initial
+ARM32 tracing helper recursed into itself and crashed its own process;
+a corrected explicit-libc symbol lookup captured the buffer successfully.
+The ROM processes stayed up, but the diagnostic crash remains in logs.
+
+The 4.9 comparison tree is a community reference, not CAT-published source.
+Its APP_START argument layout matches the existing path. The current kernel
+uses dma-buf cache handling instead of the old ION cache ioctl; its role
+in this failure is unproven. No follow-up kernel/config change was made.
+The Widevine test used `567fe61d…`; current VINTF validation is below.
+
+## Strict kernel VINTF (2026-12-12, tested)
+
+Both inherited CONFIG_FHANDLE=y assignments are disabled to meet the AOSP
+Android-12 / 4.19 kernel requirements; EXPORTFS stays enabled. The config
+extracted from the actual kernel differs only at FHANDLE. Existing
+userfaultfd and MREMAP_DONTUNMAP backports remain functional on the phone.
+The Android repository restores licensed AOSP device-FCM-4 / kernel-FCM-6
+legacy support and preserves the accepted GC profile explicitly.
+
+Boot `f4bdc83026a69a9b416a1824d6f846905a554af3a2abe435dce5fbcff5927ca5`
+was flashed with matching super `b70fe978…`, preserving ramdisk/DTB/cmdline
+and userdata. Full checkvintf with actual installed XML/APEX metadata and
+/proc/config.gz returns 0/COMPATIBLE; the old FHANDLE=y config returns 65.
+Boot hash readback, Enforcing, RUNNING_UNLOCKED, smoke and native GC feature
+checks pass. No CTS/VTS certification claim. Widevine L1 remains unresolved.
+See the Android repository's docs/AOSP17.md for implementation and limits.
