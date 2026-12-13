@@ -84,6 +84,20 @@ and DTB are unchanged, with the new boot parameter added. The decompressed
 kernel retains arm64 Image magic. The phone test passed boot/smoke but did not fix L1: APP_START still returns
 -EBUSY and DRM falls back to L3. That experiment used boot `567fe61d…`; the later VINTF image is below.
 
+### Production `user` kernel
+
+`CAT_S22_KERNEL_VARIANT=user bash build_cats22.sh` disables `DEBUG_FS`
+after the diagnostic defconfig and resolves its dependencies with
+`olddefconfig`. Dependent TrustZone/debugfs diagnostics are disabled too;
+the Android user matrix requires debugfs to be disabled. The default remains
+`userdebug`. The default user output is `../out-<branch>-user`; explicit `OUT`
+can reuse an existing build directory. Compilation and full VINTF passed
+using the configuration extracted from the signed boot image. Signed boot
+and recovery have identical kernels and unchanged DTBs. Fresh complete V30
+restoration followed by clean signed A17 user boot and standard smoke passed:
+Enforcing, shell UID 2000, no debugfs. Telephony is untested without a SIM.
+
+
 ## This branch (`main`)
 
 Built with `build_cats22.sh` (AOSP clang r547379): `Image.gz`, the S22 base

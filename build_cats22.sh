@@ -2,11 +2,18 @@
 # Build the CAT S22 Flip kernel: Image.gz, the S22 base DTB and the S22 overlay.
 #   CLANG_DIR  clang toolchain directory (default: ../clang next to the tree;
 #              we use AOSP's prebuilt clang-r547379)
-#   OUT        output directory (default: ../out-<branch>)
+#   OUT        output directory (default: ../out-<branch>[-user])
+#   CAT_S22_KERNEL_VARIANT  userdebug (default) or user (without debugfs)
 set -euo pipefail
 SRC=$(cd "$(dirname "$0")" && pwd)
 CLANG_DIR=${CLANG_DIR:-$SRC/../clang}
-OUT=${OUT:-$SRC/../out-$(git -C "$SRC" branch --show-current)}
+CAT_S22_KERNEL_VARIANT=${CAT_S22_KERNEL_VARIANT:-userdebug}
+case "$CAT_S22_KERNEL_VARIANT" in
+    userdebug) OUT_SUFFIX= ;;
+    user) OUT_SUFFIX=-user ;;
+    *) echo "Unsupported CAT_S22_KERNEL_VARIANT: $CAT_S22_KERNEL_VARIANT" >&2; exit 2 ;;
+esac
+OUT=${OUT:-$SRC/../out-$(git -C "$SRC" branch --show-current)$OUT_SUFFIX}
 export PATH=$CLANG_DIR/bin:$PATH
 ARGS=(O="$OUT" ARCH=arm64 LLVM=1 LLVM_IAS=1
       CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi-
@@ -14,6 +21,14 @@ ARGS=(O="$OUT" ARCH=arm64 LLVM=1 LLVM_IAS=1
       OBJDUMP=llvm-objdump STRIP=llvm-strip)
 cd "$SRC"
 make "${ARGS[@]}" cats22_defconfig
+if [[ "$CAT_S22_KERNEL_VARIANT" == user ]]; then
+    scripts/config --file "$OUT/.config" --disable DEBUG_FS
+    make "${ARGS[@]}" olddefconfig
+    if ! grep -qx '# CONFIG_DEBUG_FS is not set' "$OUT/.config"; then
+        echo "user kernel must disable CONFIG_DEBUG_FS" >&2
+        exit 1
+    fi
+fi
 DT=vendor-legacy/qcom
 make -j"$(nproc)" "${ARGS[@]}" Image.gz $DT/qm215-cats22-base.dtb
 # The overlay has no make target outside "make dtbs" (which builds every board):
