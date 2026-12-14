@@ -323,6 +323,8 @@ static int usb_add_extcon(struct usb_phy *x)
 
 		x->id_edev = extcon_get_edev_by_phandle(x->dev, 1);
 		if (IS_ERR(x->id_edev)) {
+			if (PTR_ERR(x->id_edev) == -EPROBE_DEFER)
+				return -EPROBE_DEFER;
 			x->id_edev = NULL;
 			dev_info(x->dev, "No separate ID extcon device\n");
 		}

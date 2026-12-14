@@ -138,9 +138,15 @@ static int ehci_msm_probe(struct platform_device *pdev)
 		 * MSM OTG driver takes care of adding the HCD and
 		 * placing hardware into low power mode via runtime PM.
 		 */
+		/* The OTG callback may add the root hub before it returns. */
+		ret = pm_runtime_set_active(&pdev->dev);
+		if (ret < 0)
+			goto put_hcd;
+
 		ret = otg_set_host(phy->otg, &hcd->self);
 		if (ret < 0) {
 			dev_err(&pdev->dev, "unable to register with transceiver\n");
+			pm_runtime_set_suspended(&pdev->dev);
 			goto put_hcd;
 		}
 

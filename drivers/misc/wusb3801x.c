@@ -47,6 +47,7 @@
 #include <linux/interrupt.h>
 #include <linux/power_supply.h>
 #include <linux/irq.h>
+#include <linux/extcon-provider.h>
 #include <linux/delay.h>
 //#include <linux/wakelock.h>
 #include <linux/pm_wakeup.h>
@@ -347,6 +348,7 @@ typedef struct wusb3801_chip
 	struct      wakeup_source *wake_src;
 	struct      mutex mlock;
 	struct      power_supply *usb_psy;
+	struct      extcon_dev *extcon;
 	struct      dual_role_phy_instance *dual_role;
 	struct      dual_role_phy_desc *desc;
 #ifdef __DEBOUNCE_TIMER__
@@ -358,9 +360,32 @@ typedef struct wusb3801_chip
 
 
 
+static const unsigned int wusb3801_extcon_cables[] = {
+	EXTCON_USB_HOST,
+	EXTCON_NONE,
+};
+
+/* The CC role report alone does not start the Qualcomm USB host. */
+static void wusb3801_publish_host(struct wusb3801_chip *chip, bool attached)
+{
+	int ret;
+
+	if (!chip->extcon ||
+	    extcon_get_state(chip->extcon, EXTCON_USB_HOST) == attached)
+		return;
+
+	ret = extcon_set_state_sync(chip->extcon, EXTCON_USB_HOST, attached);
+	if (ret)
+		dev_err(&chip->client->dev, "USB host extcon %d failed: %d\n",
+			attached, ret);
+	else
+		dev_info(&chip->client->dev, "USB host extcon %d\n", attached);
+}
+
 #define wusb3801_update_state(chip, st)                      \
 	if(chip) {                                                 \
 		chip->state = st;                                        \
+		wusb3801_publish_host(chip, (st) == WUSB3801_STATE_ATTACHED_SRC); \
 		dev_info(&chip->client->dev, "%s: %s\n", __func__, #st); \
 		wake_up_interruptible(&mode_switch);                     \
 	}
@@ -2539,6 +2564,15 @@ static int wusb3801_probe(struct i2c_client *client,
 		chip->dual_role = dual_role;
 		chip->desc = desc;
 	}
+	chip->extcon = devm_extcon_dev_allocate(cdev, wusb3801_extcon_cables);
+	if (IS_ERR(chip->extcon)) {
+		ret = PTR_ERR(chip->extcon);
+		goto err5;
+	}
+	ret = devm_extcon_dev_register(cdev, chip->extcon);
+	if (ret)
+		goto err5;
+
 	ret = wusb3801_reset_device(chip);
 	if (ret) {
 		dev_err(cdev, "failed to initialize\n");
@@ -2566,6 +2600,7 @@ static int wusb3801_probe(struct i2c_client *client,
 #ifdef __TEST_CC_PATCH__	
 	if(BITS_GET(ret, 0x80) == 1 && BITS_GET(ret, 0x60) != 0){
 		dev_info(cdev, "wusb3801_probe end with no sm rst\n");
+		enable_irq(chip->irq_gpio);
 		return 0;	
 	}
 #endif	/* __TEST_CC_PATCH__ */
@@ -2579,6 +2614,8 @@ static int wusb3801_probe(struct i2c_client *client,
 
 
 	dev_err(cdev,"wusb3801_probe end \n");
+	/* IRQ_NOAUTOEN keeps interrupts disabled until probe is complete. */
+	enable_irq(chip->irq_gpio);
 	return 0;
 
 err5:
@@ -2636,6 +2673,7 @@ static int wusb3801_remove(struct i2c_client *client)
 #endif /*__DEBOUNCE_TIMER__  */
 	wusb3801_destory_device(cdev);
 	destroy_workqueue(chip->cc_wq);
+	wusb3801_publish_host(chip, false);
 	mutex_destroy(&chip->mlock);
 	//wake_lock_destroy(&chip->wlock);
 	wakeup_source_unregister(chip->wake_src);
@@ -2661,6 +2699,8 @@ static void wusb3801_shutdown(struct i2c_client *client)
 			((wusb3801_set_chip_state(chip,
 					WUSB3801_STATE_ERROR_RECOVERY)) < 0))
 		dev_err(cdev, "%s: failed to set sink mode\n", __func__);
+	cancel_work_sync(&chip->dwork);
+	wusb3801_publish_host(chip, false);
 }
 
 #ifdef CONFIG_PM

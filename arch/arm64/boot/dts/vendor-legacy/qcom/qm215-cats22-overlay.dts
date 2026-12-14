@@ -1209,7 +1209,7 @@
 			};
 
 			/* speaker smart PA, as in the stock V30 dtbo (aw88xxx_smartpa@34) */
-			wusb3801@60 {
+			s22_typec: wusb3801@60 {
 				compatible = "qcom,wusb3801";
 				reg = <0x60>;
 				interrupt-parent = <&tlmm>;
@@ -1298,6 +1298,15 @@
 			pinctrl-1 = <&mdss_dsi_suspend>, <&mdss_te_suspend>;
 			qcom,platform-te-gpio = <&tlmm>, <0x18 0x00>;
 			qcom,platform-reset-gpio = <&tlmm>, <0x3c 0x00>;
+		};
+	};
+
+	fragment@30 {
+		target = <&usb_otg>;
+
+		__overlay__ {
+			/* Charger reports VBUS; WUSB3801 reports the host ID role. */
+			extcon = <&pm8916_chg>, <&s22_typec>;
 		};
 	};
 

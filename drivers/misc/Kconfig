@@ -647,14 +647,15 @@ source "drivers/misc/ocxl/Kconfig"
 source "drivers/misc/cardreader/Kconfig"
 config USB_EXT_TYPE_C_WUSB3801
 	tristate "WillSemi WUSB3801 USB Type-C CC controller"
-	depends on I2C && POWER_SUPPLY && DUAL_ROLE_USB_INTF
+	depends on I2C && POWER_SUPPLY && DUAL_ROLE_USB_INTF && EXTCON
 	help
 	  Driver for the WillSemi WUSB3801 Type-C configuration channel
 	  controller found on the CAT S22 Flip (I2C 0x60, "qcom,wusb3801").
 	  It sets the chip mode (DRP + Try.SNK on the S22), reports the
 	  attached role through the dual_role_usb class ("otg_default"),
 	  which the stock vendor USB HAL reads, and forwards the advertised
-	  source current to the "usb" power supply.
+	  source current to the "usb" power supply. It publishes USB host
+	  attach/detach through extcon for the Qualcomm USB PHY.
 
 source "drivers/misc/fpr_FingerprintCard/Kconfig"
 source "drivers/misc/qrc/Kconfig"

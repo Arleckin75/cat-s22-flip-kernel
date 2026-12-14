@@ -4868,7 +4868,10 @@ static int msm_otg_probe(struct platform_device *pdev)
 	}
 
 	if (of_property_read_bool(pdev->dev.of_node, "extcon")) {
-		if (extcon_get_state(motg->phy.edev, EXTCON_USB_HOST)) {
+		struct extcon_dev *id_ext = motg->phy.id_edev ?:
+					    motg->phy.edev;
+
+		if (extcon_get_state(id_ext, EXTCON_USB_HOST) > 0) {
 			msm_otg_id_notifier(&motg->phy.id_nb,
 							1, motg->phy.edev);
 		} else if (extcon_get_state(motg->phy.edev, EXTCON_USB)) {

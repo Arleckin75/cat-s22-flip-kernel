@@ -20,6 +20,45 @@ Widevine L1 is not working: application loading receives SCM busy and the
 plugin falls back to L3. This is separate from the corrected Android ION
 access rule. The other branches are imported as published.
 
+### WUSB3801 / Qualcomm USB host follow-up (2026-12-14)
+
+The production user kernel builds with unchanged configuration and base DTB.
+The original probe left its IRQ disabled through IRQ_NOAUTOEN; enabling it on
+both successful exits restored interrupts and Type-C role reporting on `.05`.
+A physical flash-drive retest still failed: IRQ 4 to 14 and host/source role
+reports, but no USB device enumeration. The existing microSD is separate.
+The owner confirms a Lenovo USB-C hub worked on this CAT under V30 without
+external power; restoring that behavior is the target.
+
+The next fix publishes WUSB3801 EXTCON_USB_HOST from real attach/detach state.
+The overlay keeps pm8916_chg as the VBUS provider and selects WUSB3801 as the
+separate host-ID provider. USB PHY registration preserves EPROBE_DEFER for that
+provider, and msm_otg reads initial host state from the correct provider.
+No speculative power GPIO or regulator mapping is added. Real overlay
+application and compilation pass. The owner-approved `.06` boot + dtbo + super
+installation preserves data; actual boot and standard smoke pass with Enforcing
+and RUNNING_UNLOCKED. PC device/sink mode works and the IRQ fires. Android's
+separate CAT-only role capability guard is in the ROM repository. The physical
+Lenovo hub / flash-drive retest still failed: the host root hub starts, but no
+external drive enumerates. Coupled-role reporting remained correct.
+
+The standard Android bugreport exposes a runtime PM warning: usb1's parent
+msm_hsusb_host is not active. The real V30 EHCI probe sets runtime PM active;
+the imported 4.19 file never did. A minimal follow-up sets it active before
+publishing the OTG host bus and restores suspended state on registration
+failure. The user kernel builds with unchanged configuration, base DTB and
+overlay. A boot-only diagnostic uses the exact installed `.06` template;
+byte-identical template roundtrip and full VINTF pass. With new explicit owner
+approval, this boot-only diagnostic was installed on the `.06` system. Actual
+uname-v matches kernel #12 (December 14, 04:18:38 UTC); boot and standard smoke
+pass with Enforcing and RUNNING_UNLOCKED. The physical retest still failed:
+the drive does not open, num_connects stays zero and no external USB disk is
+reported (the installed microSD is separate). At the owner's request, OTG work
+is paused and the current .06 system plus kernel #12 are retained. Captured
+logs and the new kernel bugreport are preserved; further report analysis is
+deferred. The dummy VBUS regulator warning is recorded, not treated as a
+measured voltage.
+
 ### QSEE diagnostics (tested on the phone)
 
 The QSEE instrumentation adds `qseecom.scm_diag=1`, disabled by default.
