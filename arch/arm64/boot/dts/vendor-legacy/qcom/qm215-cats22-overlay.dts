@@ -157,7 +157,8 @@
 			qcom,battery-data = <&qrd_batterydata>;
 			qcom,batt-aging-comp;
 			qcom,resume-soc = <0x63>;
-			qcom,use-voltage-soc;
+			/* V30 uses the VM-BMS profile/OCV algorithm and reported SOC. */
+			qcom,use-reported-soc;
 		};
 	};
 

@@ -146,3 +146,7 @@ Android.bp
 *.img
 *.dtb
 *.dtbo
+
+# Python test caches
+__pycache__/
+*.py[cod]

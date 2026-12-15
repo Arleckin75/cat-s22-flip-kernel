@@ -13,7 +13,8 @@
 #   MKBOOTIMG   mkbootimg.py   (default: AOSP system/tools/mkbootimg)
 #   UNPACKBOOT  unpack_bootimg.py
 #   MKDTBOIMG   mkdtboimg.py   (default: AOSP system/libufdt)
-#   OUT         kernel build output (default: ../out-<branch>)
+#   OUT         kernel build output (default: ../out-<branch>[-user])
+#   CAT_S22_KERNEL_VARIANT  same variant as build_cats22.sh (default: userdebug)
 set -euo pipefail
 SRC=$(cd "$(dirname "$0")" && pwd)
 STOCK=${1:?stock V30 boot.img}
@@ -22,14 +23,29 @@ AOSP=${AOSP:-$HOME/aosp16}
 MKBOOTIMG=${MKBOOTIMG:-$AOSP/system/tools/mkbootimg/mkbootimg.py}
 UNPACKBOOT=${UNPACKBOOT:-$AOSP/system/tools/mkbootimg/unpack_bootimg.py}
 MKDTBOIMG=${MKDTBOIMG:-$AOSP/system/libufdt/utils/src/mkdtboimg.py}
-OUT=${OUT:-$SRC/../out-$(git -C "$SRC" branch --show-current)}
+source "$SRC/cats22_build_paths.sh"
 DT=$OUT/arch/arm64/boot/dts/vendor-legacy/qcom
+
+test -s "$OUT/.config" || { echo "Missing kernel configuration: $OUT/.config" >&2; exit 1; }
+if [[ "$CAT_S22_KERNEL_VARIANT" == user ]]; then
+	for option in DEBUG_FS FHANDLE; do
+		if ! grep -qx "# CONFIG_${option} is not set" "$OUT/.config" || \
+			grep -q "^CONFIG_${option}=" "$OUT/.config"; then
+			echo "user packaging requires CONFIG_${option} disabled in $OUT/.config" >&2
+			exit 1
+		fi
+	done
+fi
 
 mkdir -p "$DEST"
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
 python3 "$UNPACKBOOT" --boot_img "$STOCK" --out "$WORK/stock" >/dev/null
+python3 "$SRC/prepare_cats22_battery.py" \
+	--stock-boot "$STOCK" --base-dtb "$DT/qm215-cats22-base.dtb" \
+	--dtc "$OUT/scripts/dtc/dtc" --output "$WORK/base-battery.dtb" \
+	--kernel "$OUT/arch/arm64/boot/Image.gz" --kernel-output "$WORK/Image.gz-dtb"
 # the stock header fields, as mkbootimg arguments (one per line)
 python3 "$UNPACKBOOT" --boot_img "$STOCK" --out "$WORK/stock" \
 	--format=mkbootimg -0 > "$WORK/args"
@@ -53,8 +69,8 @@ python3 "$MKBOOTIMG" "${KEEP[@]}" \
 	--tags_offset 0x82c00000 \
 	--dtb_offset 0x82e00000 \
 	--ramdisk_offset 0x83000000 \
-	--kernel "$OUT/arch/arm64/boot/Image.gz" \
-	--dtb "$DT/qm215-cats22-base.dtb" \
+	--kernel "$WORK/Image.gz-dtb" \
+	--dtb "$WORK/base-battery.dtb" \
 	--output "$DEST/boot.img"
 
 python3 "$MKDTBOIMG" create "$DEST/dtbo.img" --page_size=2048 \
