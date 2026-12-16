@@ -27,6 +27,12 @@ A1 Bulgaria LTE, incoming/outgoing VoLTE and SMS tests with kernel #12.
 Detailed results and build dates are in the
 [Android test notes](https://github.com/Arleckin75/cat-s22-flip-aosp-go/blob/develop/docs/AOSP17.md).
 
+Kernel #13 includes CHSC firmware glove-mode control. Android UI readback
+confirmed acknowledged On/Off changes and On persistence across a reboot.
+The production user kernel is installed on the owner's A17 phone, including
+the `.16.03` system. Real glove sensitivity remains untested because no
+gloves were available. See the [driver validation notes](docs/DEVELOPMENT.md#chsc-glove-mode-2026-12-16).
+
 USB OTG still fails to enumerate a flash drive, and Widevine falls back to
 L3. Both investigations are paused. Passing the legacy-device VINTF checks
 does not imply Android 17 certification.

@@ -1,9 +1,27 @@
 # Kernel development notes
 
-Historical notes collected through December 15, 2026. Dated results below
+Historical notes collected through December 16, 2026. Dated results below
 refer to the tested image of that date; see [README](../README.md) for current
 status and build instructions. Older untested/current statements are retained
 as part of that record.
+
+## CHSC glove mode (2026-12-16)
+
+The I2C device exposes root-writable `glove_mode`. The driver serializes
+mailbox changes, masks the touch IRQ during the exchange, sends command 3
+with ioctl 0x10 and tag 0xe9, and checks the little-endian 16-bit checksum,
+response command and acknowledgement. Short I2C writes and failed responses
+return an error; the reported mode changes only after success. No Android
+pressure-value workaround or raw I2C access is used.
+
+The Android repository owns the setting, persistent property, init bridge
+and SELinux labels. Production user kernel #13 built successfully and was
+installed with clean A17 `.15.03`; later super-only `.16.01`–`.16.03` updates
+kept that kernel. UI readback confirmed On/Off and On after a reboot.
+DEBUG_FS and FHANDLE remain disabled. These checks do not establish actual
+sensitivity with gloves or exhaustive touch regression coverage; no gloves
+were available. No kernel changes are needed for the later Clock exemption.
+
 
 # CAT S22 Flip kernel
 

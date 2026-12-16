@@ -14,6 +14,7 @@
 #include <linux/delay.h>
 #include <linux/slab.h>
 #include <linux/regulator/consumer.h>
+#include <asm/unaligned.h>
 
 #define CHSC_DRIVER_NAME		"semi_touch"
 #define CHSC_DEFAULT_WIDTH		480
@@ -37,6 +38,8 @@ struct chsc_touch_data {
 	u16 last_x;
 	u16 last_y;
 	struct mutex bus_lock;
+	struct mutex mode_lock;
+	bool glove_enabled;
 	struct regulator *vdd;
 	struct regulator *vio;
 };
@@ -84,6 +87,84 @@ static int chsc_i2c_read_bytes(struct chsc_touch_data *ts, u32 reg, u8 *buf, u16
 	mutex_unlock(&ts->bus_lock);
 	return 0;
 }
+
+/* CHSC command mailbox protocol: command 3, ioctl 0x10, little-endian
+ * 16-bit additive checksum. This command changes sensitivity in firmware;
+ * changing pressure values reported to Android would not implement gloves.
+ */
+static int chsc_set_glove(struct chsc_touch_data *ts, bool enabled)
+{
+	u8 tx[20] = { 0x20, 0x00, 0x00, 0x00 };
+	u8 response[16];
+	u16 sum = 0;
+	int ret, retry, i;
+
+	tx[6] = 0x10;
+	tx[8] = enabled;
+	tx[18] = 0x03;
+	tx[19] = 0xe9;
+	for (i = 6; i < sizeof(tx); i += 2)
+		sum += get_unaligned_le16(tx + i);
+	put_unaligned_le16((u16)-sum, tx + 4);
+
+	/* Keep touch reads and concurrent sysfs stores out of the mailbox exchange. */
+	mutex_lock(&ts->mode_lock);
+	disable_irq(ts->irq);
+	mutex_lock(&ts->bus_lock);
+	ret = i2c_master_send(ts->client, tx, sizeof(tx));
+	mutex_unlock(&ts->bus_lock);
+	if (ret != sizeof(tx)) {
+		ret = ret < 0 ? ret : -EIO;
+		goto out;
+	}
+	ret = -ETIMEDOUT;
+	for (retry = 0; retry < 40; ++retry) {
+		usleep_range(200, 400);
+		ret = chsc_i2c_read_bytes(ts, 0x20000000, response, sizeof(response));
+		if (ret)
+			goto out;
+		ret = -ETIMEDOUT;
+		if (response[15] != 0x03)
+			continue;
+		sum = 0;
+		for (i = 0; i < sizeof(response); i += 2)
+			sum += get_unaligned_le16(response + i);
+		if (sum)
+			continue;
+		ret = response[14] ? -EREMOTEIO : 0;
+		if (!ret)
+			ts->glove_enabled = enabled;
+		break;
+	}
+out:
+	enable_irq(ts->irq);
+	mutex_unlock(&ts->mode_lock);
+	return ret;
+}
+
+static ssize_t glove_mode_show(struct device *dev,
+		struct device_attribute *attr, char *buf)
+{
+	struct chsc_touch_data *ts = dev_get_drvdata(dev);
+	return scnprintf(buf, PAGE_SIZE, "%u\n", READ_ONCE(ts->glove_enabled));
+}
+
+static ssize_t glove_mode_store(struct device *dev,
+		struct device_attribute *attr, const char *buf, size_t count)
+{
+	struct chsc_touch_data *ts = dev_get_drvdata(dev);
+	bool enabled;
+	int ret = kstrtobool(buf, &enabled);
+	if (ret)
+		return ret;
+	ret = chsc_set_glove(ts, enabled);
+	if (ret) {
+		dev_warn(dev, "glove command failed: %d\n", ret);
+		return ret;
+	}
+	return count;
+}
+static DEVICE_ATTR_RW(glove_mode);
 
 static void chsc_hw_reset(struct chsc_touch_data *ts)
 {
@@ -198,6 +279,7 @@ static int chsc_probe(struct i2c_client *client, const struct i2c_device_id *id)
 	ts->client = client;
 	ts->finger_down = false;
 	mutex_init(&ts->bus_lock);
+	mutex_init(&ts->mode_lock);
 	i2c_set_clientdata(client, ts);
 
 	ts->max_x = CHSC_DEFAULT_WIDTH;
@@ -305,6 +387,10 @@ static int chsc_probe(struct i2c_client *client, const struct i2c_device_id *id)
 		return ret;
 	}
 
+	ret = device_create_file(dev, &dev_attr_glove_mode);
+	if (ret)
+		return ret;
+
 	dev_info(dev, "CHSC capacitive touch driver probed successfully (irq=%d)\n", ts->irq);
 	return 0;
 }
@@ -313,6 +399,7 @@ static int chsc_remove(struct i2c_client *client)
 {
 	struct chsc_touch_data *ts = i2c_get_clientdata(client);
 
+	device_remove_file(&client->dev, &dev_attr_glove_mode);
 	if (ts->vdd && !IS_ERR(ts->vdd))
 		regulator_disable(ts->vdd);
 	if (ts->vio && !IS_ERR(ts->vio))
