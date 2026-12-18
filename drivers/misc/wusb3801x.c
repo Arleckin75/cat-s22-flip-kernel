@@ -1933,7 +1933,13 @@ static void wusb3801_work_handler(struct work_struct *work)
 		}
 	}
 work_unlock:
-		enable_irq(chip->irq_gpio);
+	/*
+	 * A failed read can lose a detach event. Do not leave the USB PHY in
+	 * host mode, which keeps it awake; the next attach publishes it again.
+	 */
+	if (irq_flag)
+		wusb3801_publish_host(chip, false);
+	enable_irq(chip->irq_gpio);
 
 }
 

@@ -33,6 +33,12 @@ The production user kernel is installed on the owner's A17 phone, including
 the `.16.03` system. Real glove sensitivity remains untested because no
 gloves were available. See the [driver validation notes](docs/DEVELOPMENT.md#chsc-glove-mode-2026-12-16).
 
+A tester reported the `78db000.usb` wakeup source held for the whole idle
+period, with no cable attached, until a reboot. Kernel #15 asks runtime PM to
+suspend the PHY again after a cable disconnect and drops the host role when a
+WUSB3801 read fails. On the owner's phone it boots, charges and sleeps; the
+tester's hang was not reproduced, so the fix for it is unconfirmed.
+
 USB OTG still fails to enumerate a flash drive, and Widevine falls back to
 L3. Both investigations are paused. Passing the legacy-device VINTF checks
 does not imply Android 17 certification.
@@ -87,6 +93,8 @@ python3 -m unittest discover -s tests -p 'test_cats22_*.py'
   release configuration checks.
 - Restored Type-C interrupts and host-role reporting; OTG device enumeration
   remains unresolved.
+- Let the USB PHY suspend again after a cable disconnect, and drop the
+  WUSB3801 host role when the controller cannot be read.
 - Added private V30 battery-profile extraction and shared build/pack output
   selection.
 

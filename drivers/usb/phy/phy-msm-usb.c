@@ -2975,6 +2975,21 @@ static void msm_otg_sm_work(struct work_struct *w)
 			msm_otg_dbg_log_event(phy, "RT: Cable DISC",
 				get_pm_runtime_counter(dev), 0);
 			msm_otg_notify_charger(motg, 0);
+			/*
+			 * The resume_pending path above drops its reference with
+			 * pm_runtime_put_noidle(), which never re-runs the idle
+			 * check. Without a cable the PHY then stays out of LPM,
+			 * holds the wakeup source and blocks system suspend, so
+			 * ask runtime PM to suspend again. It does nothing while
+			 * anyone else still holds a reference.
+			 */
+			if (test_bit(ID, &motg->inputs)) {
+				if (get_pm_runtime_counter(dev) > 0)
+					dev_info(dev, "no cable, %d runtime PM users\n",
+						 get_pm_runtime_counter(dev));
+				pm_runtime_mark_last_busy(dev);
+				pm_request_autosuspend(dev);
+			}
 		}
 		break;
 	case OTG_STATE_B_PERIPHERAL:
