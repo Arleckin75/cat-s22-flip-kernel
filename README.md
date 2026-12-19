@@ -33,6 +33,10 @@ The production user kernel is installed on the owner's A17 phone, including
 the `.16.03` system. Real glove sensitivity remains untested because no
 gloves were available. See the [driver validation notes](docs/DEVELOPMENT.md#chsc-glove-mode-2026-12-16).
 
+The touch controller is held in reset while the inner screen is blanked
+(build #17, 2026-12-19). On the owner's phone touch works after the screen is
+turned off and after the lid is closed; the current saving was not measured.
+
 A tester reported the `78db000.usb` wakeup source held for the whole idle
 period, with no cable attached, until a reboot. Kernel #15 asks runtime PM to
 suspend the PHY again after a cable disconnect and drops the host role when a
@@ -95,6 +99,9 @@ python3 -m unittest discover -s tests -p 'test_cats22_*.py'
   remains unresolved.
 - Let the USB PHY suspend again after a cable disconnect, and drop the
   WUSB3801 host role when the controller cannot be read.
+- Power the CHSC touch controller down while the inner screen is blanked.
+- Removed the QSEE diagnostics and Widevine SMC32 experiment, which did not
+  make L1 work; its test records stay in the development notes.
 - Added private V30 battery-profile extraction and shared build/pack output
   selection.
 

@@ -14,6 +14,8 @@
 #include <linux/delay.h>
 #include <linux/slab.h>
 #include <linux/regulator/consumer.h>
+#include <linux/fb.h>
+#include <linux/workqueue.h>
 #include <asm/unaligned.h>
 
 #define CHSC_DRIVER_NAME		"semi_touch"
@@ -40,6 +42,11 @@ struct chsc_touch_data {
 	struct mutex bus_lock;
 	struct mutex mode_lock;
 	bool glove_enabled;
+	/* held in reset while the inner screen (fb0) is blanked */
+	bool screen_on;
+	bool powered;
+	struct work_struct power_work;
+	struct notifier_block fb_notif;
 	struct regulator *vdd;
 	struct regulator *vio;
 };
@@ -92,7 +99,7 @@ static int chsc_i2c_read_bytes(struct chsc_touch_data *ts, u32 reg, u8 *buf, u16
  * 16-bit additive checksum. This command changes sensitivity in firmware;
  * changing pressure values reported to Android would not implement gloves.
  */
-static int chsc_set_glove(struct chsc_touch_data *ts, bool enabled)
+static int chsc_send_glove(struct chsc_touch_data *ts, bool enabled)
 {
 	u8 tx[20] = { 0x20, 0x00, 0x00, 0x00 };
 	u8 response[16];
@@ -107,8 +114,7 @@ static int chsc_set_glove(struct chsc_touch_data *ts, bool enabled)
 		sum += get_unaligned_le16(tx + i);
 	put_unaligned_le16((u16)-sum, tx + 4);
 
-	/* Keep touch reads and concurrent sysfs stores out of the mailbox exchange. */
-	mutex_lock(&ts->mode_lock);
+	/* Keep touch reads out of the mailbox exchange. */
 	disable_irq(ts->irq);
 	mutex_lock(&ts->bus_lock);
 	ret = i2c_master_send(ts->client, tx, sizeof(tx));
@@ -138,6 +144,18 @@ static int chsc_set_glove(struct chsc_touch_data *ts, bool enabled)
 	}
 out:
 	enable_irq(ts->irq);
+	return ret;
+}
+
+static int chsc_set_glove(struct chsc_touch_data *ts, bool enabled)
+{
+	int ret = 0;
+
+	mutex_lock(&ts->mode_lock);
+	if (ts->powered)
+		ret = chsc_send_glove(ts, enabled);
+	else
+		ts->glove_enabled = enabled;	/* sent on the next resume */
 	mutex_unlock(&ts->mode_lock);
 	return ret;
 }
@@ -258,6 +276,62 @@ static irqreturn_t chsc_touch_irq_thread(int irq, void *dev_id)
 	return IRQ_HANDLED;
 }
 
+static void chsc_power_work(struct work_struct *work)
+{
+	struct chsc_touch_data *ts =
+		container_of(work, struct chsc_touch_data, power_work);
+	bool on = READ_ONCE(ts->screen_on);
+	u8 boot_buf[4];
+	int retry;
+
+	mutex_lock(&ts->mode_lock);
+	if (on == ts->powered)
+		goto out;
+	if (on) {
+		chsc_hw_reset(ts);
+		for (retry = 0; retry < 5; retry++) {
+			if (!chsc_i2c_read_bytes(ts, CHSC_REG_BOOT_STATE,
+						 boot_buf, sizeof(boot_buf)))
+				break;
+			msleep(20);
+		}
+		enable_irq(ts->irq);
+		if (ts->glove_enabled && chsc_send_glove(ts, true))
+			dev_warn(&ts->client->dev, "glove mode not restored\n");
+	} else {
+		disable_irq(ts->irq);
+		if (ts->finger_down) {
+			input_mt_slot(ts->input_dev, 0);
+			input_mt_report_slot_state(ts->input_dev,
+						   MT_TOOL_FINGER, false);
+			input_report_key(ts->input_dev, BTN_TOUCH, 0);
+			input_sync(ts->input_dev);
+			ts->finger_down = false;
+		}
+		if (gpio_is_valid(ts->rst_gpio))
+			gpio_direction_output(ts->rst_gpio, 0);
+	}
+	ts->powered = on;
+out:
+	mutex_unlock(&ts->mode_lock);
+}
+
+static int chsc_fb_notifier_cb(struct notifier_block *nb, unsigned long event,
+			       void *data)
+{
+	struct chsc_touch_data *ts =
+		container_of(nb, struct chsc_touch_data, fb_notif);
+	struct fb_event *evdata = data;
+
+	if (event != FB_EVENT_BLANK || !evdata || !evdata->info ||
+	    !evdata->data || evdata->info->node != 0)
+		return 0;
+
+	WRITE_ONCE(ts->screen_on, *(int *)evdata->data == FB_BLANK_UNBLANK);
+	schedule_work(&ts->power_work);
+	return 0;
+}
+
 static int chsc_probe(struct i2c_client *client, const struct i2c_device_id *id)
 {
 	struct device *dev = &client->dev;
@@ -280,6 +354,9 @@ static int chsc_probe(struct i2c_client *client, const struct i2c_device_id *id)
 	ts->finger_down = false;
 	mutex_init(&ts->bus_lock);
 	mutex_init(&ts->mode_lock);
+	ts->screen_on = true;
+	ts->powered = true;
+	INIT_WORK(&ts->power_work, chsc_power_work);
 	i2c_set_clientdata(client, ts);
 
 	ts->max_x = CHSC_DEFAULT_WIDTH;
@@ -391,6 +468,10 @@ static int chsc_probe(struct i2c_client *client, const struct i2c_device_id *id)
 	if (ret)
 		return ret;
 
+	ts->fb_notif.notifier_call = chsc_fb_notifier_cb;
+	if (fb_register_client(&ts->fb_notif))
+		dev_warn(dev, "no fb notifier: touch stays powered\n");
+
 	dev_info(dev, "CHSC capacitive touch driver probed successfully (irq=%d)\n", ts->irq);
 	return 0;
 }
@@ -399,6 +480,8 @@ static int chsc_remove(struct i2c_client *client)
 {
 	struct chsc_touch_data *ts = i2c_get_clientdata(client);
 
+	fb_unregister_client(&ts->fb_notif);
+	cancel_work_sync(&ts->power_work);
 	device_remove_file(&client->dev, &dev_attr_glove_mode);
 	if (ts->vdd && !IS_ERR(ts->vdd))
 		regulator_disable(ts->vdd);

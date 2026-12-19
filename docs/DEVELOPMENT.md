@@ -5,6 +5,14 @@ refer to the tested image of that date; see [README](../README.md) for current
 status and build instructions. Older untested/current statements are retained
 as part of that record.
 
+## Touch power-down and experiment removal (2026-12-19)
+
+The CHSC driver holds the controller in reset while fb0 is blanked and restores
+glove mode afterwards (build #17). The owner checked touch after screen off and
+lid close; current draw was not measured. The QSEE diagnostics and Widevine
+SMC32 experiment described below are no longer in the source (they remain in
+history at `4276c7594`). `CONFIG_MSM_IDLE_STATS` stays enabled.
+
 ## CHSC glove mode (2026-12-16)
 
 The I2C device exposes root-writable `glove_mode`. The driver serializes
