@@ -37,12 +37,14 @@ were available. No kernel changes are needed for the later Clock exemption.
 
 Kernel sources for the CAT S22 Flip (Qualcomm QM215) used by
 [cat-s22-flip-aosp-go](https://github.com/Arleckin75/cat-s22-flip-aosp-go).
-CAT/Bullitt never published the device kernel source; both branches start from
+CAT/Bullitt never published the device kernel source; the work starts from two
 community GPL trees. Licensed GPL-2.0 (see `COPYING`).
 
-| Branch | Base | Arch | Purpose |
+`main` is the only branch; `s22-4.9` and `s22-4.19` are tags.
+
+| Branch or tag | Base | Arch | Purpose |
 |---|---|---|---|
-| `s22-4.9` | [axelwar716/cat-shit22-kernel](https://github.com/axelwar716/cat-shit22-kernel) `stock-stable-5` (msm89x7-mainline msm-4.9), full history | arm (32-bit) | drop-in for the stock V30 kernel, loads the vendor modules; current Android 16 ROM |
+| `s22-4.9` | [axelwar716/cat-shit22-kernel](https://github.com/axelwar716/cat-shit22-kernel) `stock-stable-5` (msm89x7-mainline msm-4.9), full history | arm (32-bit) | drop-in for the stock V30 kernel, loads the vendor modules |
 | `s22-4.19` | [ajimsjames/kernel_msm-4.19](https://github.com/ajimsjames/kernel_msm-4.19) `cats22-4.19` at 42b8d6e, on a snapshot of Mi-Thorium kernel_msm-4.19 | arm64 | upstream import, kept as is |
 | `main` (default) | `s22-4.19` + the S22 drivers from `s22-4.9` + our fixes | arm64 | work toward Android 17 (64-bit kernel, BPF JIT) |
 
@@ -259,8 +261,8 @@ commit message.
 | Wi-Fi driver prima (`drivers/staging/prima`) | as stated in its files (Qualcomm Atheros ISC-style permission notice) |
 
 CAT's V30 module-signing certificate is not in this repository: the
-`s22-4.9` branch dropped it in f3edc8723 (it stays in the upstream history
-that branch imports).
+`s22-4.9` tag does not have it: it was dropped in f3edc8723 (it stays in the upstream history
+that tag includes).
 
 The Android side of the 64-bit build (`device/cat/s22a64`,
 `vendor/cat/lineage-compat`, build host scripts, `docs/S22A64.md`) moved to

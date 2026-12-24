@@ -12,8 +12,13 @@ are maintained in that separate repository.
 | Branch | Base | Purpose |
 | --- | --- | --- |
 | `main` | `s22-4.19`, S22 drivers from `s22-4.9`, project fixes | Active arm64 development for A17 |
-| `s22-4.19` | [ajimsjames/kernel_msm-4.19](https://github.com/ajimsjames/kernel_msm-4.19), `cats22-4.19` at `42b8d6e` | Preserved community import based on Mi-Thorium |
-| `s22-4.9` | [axelwar716/cat-shit22-kernel](https://github.com/axelwar716/cat-shit22-kernel), `stock-stable-5` | 32-bit stock-compatible kernel for the older ROM |
+
+Earlier trees are kept as tags, not branches:
+
+| Tag | Base | Contents |
+| --- | --- | --- |
+| [`s22-4.19`](https://github.com/Arleckin75/cat-s22-flip-kernel/tree/s22-4.19) | [ajimsjames/kernel_msm-4.19](https://github.com/ajimsjames/kernel_msm-4.19), `cats22-4.19` at `42b8d6e` | Preserved community import based on Mi-Thorium |
+| [`s22-4.9`](https://github.com/Arleckin75/cat-s22-flip-kernel/tree/s22-4.9) | [axelwar716/cat-shit22-kernel](https://github.com/axelwar716/cat-shit22-kernel), `stock-stable-5` | 32-bit stock-compatible kernel for the older ROM |
 
 These trees come from community sources, not an official CAT/Bullitt source
 release. Imports retain their source history and license notices.

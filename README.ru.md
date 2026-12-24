@@ -12,8 +12,13 @@
 | Ветка | Основа | Назначение |
 | --- | --- | --- |
 | `main` | `s22-4.19`, драйверы S22 из `s22-4.9`, исправления проекта | Текущая разработка arm64 для A17 |
-| `s22-4.19` | [ajimsjames/kernel_msm-4.19](https://github.com/ajimsjames/kernel_msm-4.19), `cats22-4.19` на `42b8d6e` | Сохранённый импорт на основе Mi-Thorium |
-| `s22-4.9` | [axelwar716/cat-shit22-kernel](https://github.com/axelwar716/cat-shit22-kernel), `stock-stable-5` | 32-битное ядро для старой прошивки, совместимое со стоком |
+
+Прежние деревья сохранены тегами, а не ветками:
+
+| Тег | Основа | Содержимое |
+| --- | --- | --- |
+| [`s22-4.19`](https://github.com/Arleckin75/cat-s22-flip-kernel/tree/s22-4.19) | [ajimsjames/kernel_msm-4.19](https://github.com/ajimsjames/kernel_msm-4.19), `cats22-4.19` на `42b8d6e` | Сохранённый импорт на основе Mi-Thorium |
+| [`s22-4.9`](https://github.com/Arleckin75/cat-s22-flip-kernel/tree/s22-4.9) | [axelwar716/cat-shit22-kernel](https://github.com/axelwar716/cat-shit22-kernel), `stock-stable-5` | 32-битное ядро для старой прошивки, совместимое со стоком |
 
 Это общественные деревья, а не официальная публикация исходников CAT/Bullitt.
 История импортов и лицензионные уведомления сохранены.
