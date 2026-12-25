@@ -4,6 +4,7 @@
  *
  * Copyright (C) 2007 Google Incorporated
  * Copyright (c) 2008-2021, The Linux Foundation. All rights reserved.
+ * Copyright (C) 2026 cat-s22 (CAT S22 Flip changes)
  */
 
 #define pr_fmt(fmt)	"%s: " fmt, __func__

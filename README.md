@@ -95,7 +95,7 @@ python3 -m unittest discover -s tests -p 'test_cats22_*.py'
 
 - Removed KernelSU and unsafe access/copy-check workarounds.
 - Ported S22 keypad, lid, backlight, cover display and audio amplifier support
-  from the community 4.9 tree; imported the camera/audio techpacks and prima Wi-Fi.
+  from the 4.9 tree by [axelwar716](https://github.com/axelwar716/cat-shit22-kernel); imported the camera/audio techpacks and prima Wi-Fi.
 - Added the QM215 CPU speed-bin plan, GPU bus scaling and S22 device trees.
 - Fixed camera flash selection and camera PM QoS cleanup.
 - Added A17 kernel compatibility work, including userfaultfd support and
