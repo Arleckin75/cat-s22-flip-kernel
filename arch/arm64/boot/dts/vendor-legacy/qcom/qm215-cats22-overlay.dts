@@ -139,7 +139,7 @@
 			qcom,cool-bat-mv = <0x10e5>;
 			qcom,warm-bat-mv = <0x1068>;
 			qcom,cool-bat-decidegc = <0x96>;
-			qcom,warm-bat-decidegc = <0x258>;
+			qcom,warm-bat-decidegc = <0x1c2>; /* 45 C, as in stock V30 */
 			qcom,ibatmax-warm-ma = <0x3e8>;
 			qcom,ibatmax-cool-ma = <0x190>;
 			qcom,batt-cold-percentage = <0x46>;

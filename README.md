@@ -107,6 +107,12 @@ python3 -m unittest discover -s tests -p 'test_cats22_*.py'
 - Power the CHSC touch controller down while the inner screen is blanked.
 - Removed the QSEE diagnostics and Widevine SMC32 experiment, which did not
   make L1 work; its test records stay in the development notes.
+- Replaced Qualcomm's QRD-215 battery thermistor table, which reads high above
+  about 30 C, with CAT's table from the stock V30 kernel (found by
+  [axelwar716](https://github.com/axelwar716/cat-shit22-kernel)), and returned the
+  charging warm limit from 60 C to the stock 45 C. The table is in `boot`, the
+  limit in `dtbo`: flash both together. Readings above 30 C and charging are not
+  verified yet.
 - Added private V30 battery-profile extraction and shared build/pack output
   selection.
 
